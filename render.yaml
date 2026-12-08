@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: sentinelrag-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: PRUNE_API_KEY
+        sync: false
+      - key: PRUNE_BASE_URL
+        value: https://api.withprune.com/v1
+      - key: PRUNE_MODEL
+        value: gemini/gemini-3.5-flash-lite
+      - key: CORS_ORIGINS
+        sync: false
+      - key: EMBEDDING_PROVIDER
+        value: local_dev
+      - key: RERANKER_PROVIDER
+        value: local_dev

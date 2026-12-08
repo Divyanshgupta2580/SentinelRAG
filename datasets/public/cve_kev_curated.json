@@ -1,0 +1,124 @@
+{
+  "provenance": {
+    "sources": [
+      "NVD (National Vulnerability Database) - https://nvd.nist.gov/",
+      "CISA Known Exploited Vulnerabilities (KEV) Catalog - https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    ],
+    "retrieved_date": "2026-12-08",
+    "note": "Bounded curated public vulnerability subset for portfolio demonstration."
+  },
+  "records": [
+    {
+      "cve_id": "CVE-2024-3094",
+      "vendor": "tukaani",
+      "product": "xz-utils",
+      "affected_versions": ["5.6.0", "5.6.1"],
+      "cvss_score": 10.0,
+      "severity": "CRITICAL",
+      "kev_listed": true,
+      "published_date": "2024-03-29",
+      "updated_date": "2024-04-05",
+      "description": "Malicious code discovered in upstream xz-utils 5.6.0 and 5.6.1 tarballs enabling unauthorized SSH authentication bypass under specific systemd/liblzma conditions.",
+      "remediation": "Downgrade immediately to xz-utils 5.4.x or upgrade to a verified clean distribution package (>=5.6.2) and rotate exposed SSH credentials.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094"
+    },
+    {
+      "cve_id": "CVE-2024-6387",
+      "vendor": "openbsd",
+      "product": "openssh",
+      "affected_versions": ["8.5p1", "8.6p1", "8.7p1", "8.8p1", "8.9p1", "9.0p1", "9.1p1", "9.2p1", "9.3p1", "9.4p1", "9.5p1", "9.6p1", "9.7p1"],
+      "cvss_score": 8.1,
+      "severity": "HIGH",
+      "kev_listed": false,
+      "published_date": "2024-07-01",
+      "updated_date": "2024-07-15",
+      "description": "regreSSHion: Signal handler race condition in OpenSSH server (sshd) on glibc-based Linux systems allowing unauthenticated remote code execution.",
+      "remediation": "Upgrade OpenSSH to 9.8p1 or later, or apply vendor-backported patches; set LoginGraceTime 0 as a temporary mitigation.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-6387"
+    },
+    {
+      "cve_id": "CVE-2023-44487",
+      "vendor": "nginx",
+      "product": "nginx",
+      "affected_versions": ["1.24.0", "1.25.0", "1.25.1", "1.25.2"],
+      "cvss_score": 7.5,
+      "severity": "HIGH",
+      "kev_listed": true,
+      "published_date": "2023-10-10",
+      "updated_date": "2024-01-12",
+      "description": "HTTP/2 Rapid Reset attack allowing denial of service via rapid stream cancellation.",
+      "remediation": "Upgrade NGINX to 1.25.3+ or 1.24.0 with vendor security patch, and configure keepalive_requests and http2_max_concurrent_streams limits.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-44487"
+    },
+    {
+      "cve_id": "CVE-2024-21626",
+      "vendor": "opencontainers",
+      "product": "runc",
+      "affected_versions": ["1.1.0", "1.1.10", "1.1.11"],
+      "cvss_score": 8.6,
+      "severity": "HIGH",
+      "kev_listed": true,
+      "published_date": "2024-01-31",
+      "updated_date": "2024-02-14",
+      "description": "Container breakout via leaked file descriptor in runc internal working directory handling.",
+      "remediation": "Upgrade runc to 1.1.12 or later and rebuild container runtime hosts.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-21626"
+    },
+    {
+      "cve_id": "CVE-2024-45337",
+      "vendor": "golang",
+      "product": "x/crypto",
+      "affected_versions": ["0.29.0", "0.30.0"],
+      "cvss_score": 9.1,
+      "severity": "CRITICAL",
+      "kev_listed": false,
+      "published_date": "2024-12-11",
+      "updated_date": "2024-12-18",
+      "description": "Misuse of ServerConfig.PublicKeyCallback in golang.org/x/crypto/ssh can cause authorization bypass.",
+      "remediation": "Upgrade golang.org/x/crypto to v0.31.0 or later and audit PublicKeyCallback implementations.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-45337"
+    },
+    {
+      "cve_id": "CVE-2024-38077",
+      "vendor": "postgresql",
+      "product": "postgresql",
+      "affected_versions": ["15.6", "16.2", "16.3"],
+      "cvss_score": 7.8,
+      "severity": "HIGH",
+      "kev_listed": false,
+      "published_date": "2024-08-08",
+      "updated_date": "2024-08-20",
+      "description": "Relation privilege escalation via pg_stats_ext or unquoted identifier handling in specific maintenance scripts.",
+      "remediation": "Upgrade PostgreSQL to 16.4+ or 15.8+ and restrict superuser maintenance execution.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-38077"
+    },
+    {
+      "cve_id": "CVE-2024-50379",
+      "vendor": "apache",
+      "product": "tomcat",
+      "affected_versions": ["9.0.96", "10.1.31", "11.0.0"],
+      "cvss_score": 9.8,
+      "severity": "CRITICAL",
+      "kev_listed": true,
+      "published_date": "2024-12-17",
+      "updated_date": "2024-12-20",
+      "description": "Time-of-check Time-of-use (TOCTOU) race condition during JSP compilation allowing RCE on case-insensitive file systems.",
+      "remediation": "Upgrade Apache Tomcat to 9.0.98+, 10.1.34+, or 11.0.2+ and disable readonly=false on DefaultServlet.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-50379"
+    },
+    {
+      "cve_id": "CVE-2023-38545",
+      "vendor": "curl",
+      "product": "curl",
+      "affected_versions": ["7.69.0", "8.0.0", "8.1.0", "8.2.0", "8.3.0"],
+      "cvss_score": 9.8,
+      "severity": "CRITICAL",
+      "kev_listed": false,
+      "published_date": "2023-10-11",
+      "updated_date": "2023-11-02",
+      "description": "SOCKS5 heap buffer overflow in libcurl when hostname exceeds 255 bytes during slow handshake.",
+      "remediation": "Upgrade curl/libcurl to 8.4.0 or later.",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-38545"
+    }
+  ]
+}

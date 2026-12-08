@@ -1,0 +1,116 @@
+{
+  "provenance": {
+    "source": "NIST Cybersecurity Framework (CSF) 2.0",
+    "version": "2.0",
+    "published_date": "2024-02-26",
+    "retrieved_date": "2026-12-08",
+    "url": "https://www.nist.gov/cyberframework"
+  },
+  "outcomes": [
+    {
+      "id": "GV.OC-01",
+      "function": "Govern",
+      "category": "Organizational Context",
+      "title": "Mission and legal/regulatory cybersecurity expectations",
+      "keywords": ["governance", "regulatory", "legal", "compliance", "board", "charter", "stakeholder"]
+    },
+    {
+      "id": "GV.RM-01",
+      "function": "Govern",
+      "category": "Risk Management Strategy",
+      "title": "Risk management objectives and risk appetite",
+      "keywords": ["risk appetite", "risk tolerance", "risk management", "policy", "review"]
+    },
+    {
+      "id": "GV.RR-02",
+      "function": "Govern",
+      "category": "Roles, Responsibilities, and Authorities",
+      "title": "Cybersecurity roles and accountability established",
+      "keywords": ["ciso", "security analyst", "accountability", "roles", "responsibilities", "authority"]
+    },
+    {
+      "id": "ID.AM-01",
+      "function": "Identify",
+      "category": "Asset Management",
+      "title": "Hardware and software asset inventories maintained",
+      "keywords": ["asset inventory", "software inventory", "hardware", "cmdb", "sbom", "version"]
+    },
+    {
+      "id": "ID.RA-01",
+      "function": "Identify",
+      "category": "Risk Assessment",
+      "title": "Vulnerabilities in assets identified, validated, and recorded",
+      "keywords": ["cve", "vulnerability", "cvss", "kev", "patch", "scanning", "assessment"]
+    },
+    {
+      "id": "ID.RA-05",
+      "function": "Identify",
+      "category": "Risk Assessment",
+      "title": "Threats, vulnerabilities, likelihoods, and impacts used to determine risk",
+      "keywords": ["risk score", "impact", "likelihood", "threat", "prioritization"]
+    },
+    {
+      "id": "PR.AA-01",
+      "function": "Protect",
+      "category": "Identity Management, Authentication, and Access Control",
+      "title": "Identities and credentials managed for authorized users and services",
+      "keywords": ["mfa", "multi-factor", "authentication", "iam", "credential", "password", "sso", "rbac"]
+    },
+    {
+      "id": "PR.DS-01",
+      "function": "Protect",
+      "category": "Data Security",
+      "title": "Confidentiality, integrity, and availability of data-at-rest protected",
+      "keywords": ["encryption", "aes-256", "tls", "data at rest", "kms", "key management", "backup"]
+    },
+    {
+      "id": "PR.PS-01",
+      "function": "Protect",
+      "category": "Platform Security",
+      "title": "Configuration management and hardening practices applied",
+      "keywords": ["hardening", "baseline", "configuration", "least privilege", "patch management"]
+    },
+    {
+      "id": "DE.CM-01",
+      "function": "Detect",
+      "category": "Continuous Monitoring",
+      "title": "Networks and services monitored for potentially adverse events",
+      "keywords": ["siem", "logging", "monitoring", "audit log", "alerting", "anomaly"]
+    },
+    {
+      "id": "DE.AE-02",
+      "function": "Detect",
+      "category": "Adverse Event Analysis",
+      "title": "Potentially adverse events analyzed to understand attack targets and methods",
+      "keywords": ["triage", "correlation", "soc", "alert analysis", "mitre", "indicator"]
+    },
+    {
+      "id": "RS.MA-01",
+      "function": "Respond",
+      "category": "Incident Management",
+      "title": "Incident response plan executed when an incident is declared",
+      "keywords": ["incident response", "irp", "escalation", "containment", "24 hours", "playbooks"]
+    },
+    {
+      "id": "RS.CO-02",
+      "function": "Respond",
+      "category": "Incident Response Reporting and Communication",
+      "title": "Internal and external stakeholders notified of incidents",
+      "keywords": ["notification", "breach notification", "regulator", "reporting", "disclosure"]
+    },
+    {
+      "id": "RC.RP-01",
+      "function": "Recover",
+      "category": "Incident Recovery Plan Execution",
+      "title": "Recovery plan executed during or after a cybersecurity incident",
+      "keywords": ["disaster recovery", "rto", "rpo", "failover", "restore", "backup testing"]
+    },
+    {
+      "id": "RC.CO-03",
+      "function": "Recover",
+      "category": "Incident Recovery Communication",
+      "title": "Recovery activities and progress communicated to stakeholders",
+      "keywords": ["post-incident", "lessons learned", "recovery status", "communication"]
+    }
+  ]
+}
