@@ -10,6 +10,7 @@
 - **Frontend Unit Tests (`vitest run`):** **1/1 PASSED**
 - **Playwright End-to-End Verification (`playwright test`):** **1/1 PASSED** across all 11 screens, Analyst & Reviewer workflows, mobile viewport (`390x844`), and keyboard navigation.
 - **Render Envelope Check (`verify_render_envelope.py`):** Startup `81.4 ms`, ingestion `17.2 ms`, 5 concurrent RAG queries `200 OK`, `active_db_connections: 4/5`, `peak_process_rss_mb: 152.11 MB`.
+- **GitHub Actions CI (Run `48139111898`):** `frontend` PASSED (`21s`), `backend` PASSED (`44s`), `render-container-verify` PASSED (`1m4s`, `112.3 MiB / 512 MiB` under `0.1 CPU`, startup `16,469 ms`, `OOMKilled=false`).
 
 ## 2. Defects Found & Fixed During Hardening
 1. **Benchmark Isolation Scoring Bug (`evaluator.py`):** Cross-workspace isolation previously required `abstained=True`, causing Baseline (which never abstained) to score `0.0` despite 0 foreign leaks. Decoupled non-disclosure (`1.0000` on both Baseline & Advanced) from `abstention_accuracy`.

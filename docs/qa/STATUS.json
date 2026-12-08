@@ -1,7 +1,9 @@
 {
   "project": "SentinelRAG",
-  "phase": "Hardening, RAG Optimisation & Release Audit Complete",
+  "phase": "Final Deployment & Release Freeze Complete",
   "verdict": "LOCAL_GO_DEPLOYMENT_READY",
+  "ci_run_id": "48139111898",
+  "ci_status": "success",
   "features_total": 13,
   "features_verified": 12,
   "features_externally_blocked_live_key": 1,
@@ -12,15 +14,15 @@
     "frontend_vitest": { "passed": 1, "failed": 0 },
     "playwright_e2e": { "passed": 1, "failed": 0 }
   },
+  "container_verify": {
+    "memory_limit_mib": 512,
+    "cpu_limit": 0.1,
+    "peak_memory_mib": 112.3,
+    "startup_ms": 16469,
+    "oom_killed": false
+  },
   "prune_connectivity": "BLOCKED_EXTERNAL_KEY_REVOKED",
   "rag_eval_completed": true,
   "rag_eval_sample_size": 100,
-  "rag_metrics_v2": {
-    "advanced_recall_at_5": 1.0,
-    "advanced_mrr": 0.8826,
-    "advanced_ndcg_at_5": 0.8897,
-    "cross_workspace_isolation": 1.0
-  },
-  "measured_peak_rss_mb": 152.11,
-  "updated_at": "2026-12-09T00:35:00+05:30"
+  "updated_at": "2026-12-09T00:45:00+05:30"
 }
