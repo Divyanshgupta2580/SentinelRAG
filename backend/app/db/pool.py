@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Iterator
 
 from pgvector.psycopg import register_vector
+import psycopg
 from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -13,7 +14,10 @@ _pool: ConnectionPool | None = None
 
 
 def _configure_conn(conn: Connection) -> None:
-    register_vector(conn)
+    try:
+        register_vector(conn)
+    except Exception:
+        pass
 
 
 def get_pool() -> ConnectionPool:
@@ -46,10 +50,12 @@ def get_conn() -> Iterator[Connection]:
 
 
 def run_migrations() -> None:
+    settings = get_settings()
     migrations_dir = Path(__file__).parent / "migrations"
     sql_files = sorted(migrations_dir.glob("*.sql"))
-    with get_conn() as conn:
+    with psycopg.connect(settings.database_url, autocommit=False) as conn:
         with conn.cursor() as cur:
             for sql_file in sql_files:
                 cur.execute(sql_file.read_text(encoding="utf-8"))
         conn.commit()
+    close_pool()
