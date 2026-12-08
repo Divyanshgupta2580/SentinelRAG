@@ -73,14 +73,21 @@ jobs:
             -e DATABASE_URL=postgresql://sentinel:sentinel_ci@sr_db:5432/sentinelrag \
             -e APP_SECRET_KEY=ci-render-verify-secret \
             -p 8000:8000 sentinelrag-api:ci
-          for i in $(seq 1 30); do
+          READY=0
+          for i in $(seq 1 90); do
             if curl -sf http://127.0.0.1:8000/ready; then
               END_TS=$(date +%s%3N)
+              echo ""
               echo "CONTAINER_STARTUP_MS=$((END_TS - START_TS))"
+              READY=1
               break
             fi
             sleep 1
           done
+          if [ "$READY" -ne 1 ]; then
+            docker logs sr_api
+            exit 1
+          fi
           TOKEN=$(curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/login \
             -H "Content-Type: application/json" \
             -d '{"email":"analyst@apexcloud.demo","password":"SentinelDemo!2026"}' \
