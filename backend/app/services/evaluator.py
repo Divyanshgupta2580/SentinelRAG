@@ -2,14 +2,14 @@ import json
 import math
 import time
 import uuid
-from pathlib import Path
 
 import psutil
 
+from app.config import get_datasets_dir
 from app.db.pool import get_conn
 from app.services.rag_engine import run_rag_query
 
-BENCHMARK_PATH = Path(__file__).resolve().parents[3] / "datasets" / "evaluation" / "benchmark_v1.json"
+BENCHMARK_PATH = get_datasets_dir() / "evaluation" / "benchmark_v1.json"
 
 
 def _dcg(relevances: list[int]) -> float:

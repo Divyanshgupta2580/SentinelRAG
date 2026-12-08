@@ -1,10 +1,10 @@
 import json
 import uuid
-from pathlib import Path
 
+from app.config import get_datasets_dir
 from app.db.pool import get_conn
 
-NIST_PATH = Path(__file__).resolve().parents[3] / "datasets" / "public" / "nist_csf_2_0.json"
+NIST_PATH = get_datasets_dir() / "public" / "nist_csf_2_0.json"
 
 
 def load_nist_catalog() -> dict:

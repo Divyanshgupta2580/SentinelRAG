@@ -1,6 +1,17 @@
 from functools import lru_cache
+from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def get_datasets_dir() -> Path:
+    """Resolve datasets/ whether running from repo root (backend/app/...) or Docker (/app/app/...)."""
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        candidate = parent / "datasets"
+        if candidate.is_dir():
+            return candidate
+    return here.parents[2] / "datasets"
 
 
 class Settings(BaseSettings):
