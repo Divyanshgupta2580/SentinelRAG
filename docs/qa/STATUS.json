@@ -1,7 +1,12 @@
 {
   "project": "SentinelRAG",
-  "phase": "Final Deployment & Release Freeze Complete",
-  "verdict": "LOCAL_GO_DEPLOYMENT_READY",
+  "phase": "Live Provider Integration & Local Verification",
+  "verdict": "BLOCKED_EXTERNAL",
+  "neon_db_verified": true,
+  "pgvector_version": "0.8.7",
+  "prune_connectivity": "BLOCKED_EXTERNAL_KEY_REVOKED",
+  "embeddings_mode": "local_dev",
+  "reranker_mode": "local_dev",
   "ci_run_id": "48139111898",
   "ci_status": "success",
   "features_total": 13,
@@ -9,10 +14,19 @@
   "features_externally_blocked_live_key": 1,
   "tests": {
     "backend_ruff": { "errors": 0 },
-    "backend_pytest": { "passed": 15, "failed": 0 },
+    "backend_pytest_against_neon": { "passed": 15, "failed": 0 },
     "frontend_build": { "errors": 0 },
     "frontend_vitest": { "passed": 1, "failed": 0 },
-    "playwright_e2e": { "passed": 1, "failed": 0 }
+    "playwright_e2e_against_neon": { "passed": 1, "failed": 0 }
+  },
+  "rag_eval_neon_100q": {
+    "baseline_recall_at_5": 0.9857,
+    "baseline_mrr": 0.804,
+    "baseline_avg_latency_ms": 1848.44,
+    "advanced_recall_at_5": 1.0,
+    "advanced_mrr": 0.8826,
+    "advanced_ndcg_at_5": 0.8897,
+    "advanced_avg_latency_ms": 3235.17
   },
   "container_verify": {
     "memory_limit_mib": 512,
@@ -21,8 +35,5 @@
     "startup_ms": 16469,
     "oom_killed": false
   },
-  "prune_connectivity": "BLOCKED_EXTERNAL_KEY_REVOKED",
-  "rag_eval_completed": true,
-  "rag_eval_sample_size": 100,
-  "updated_at": "2026-12-09T00:45:00+05:30"
+  "updated_at": "2026-12-09T01:20:00+05:30"
 }

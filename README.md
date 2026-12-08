@@ -50,7 +50,7 @@ flowchart TD
 ## RAG Evaluation Results (100-Question Benchmark `benchmark_v1.json`)
 
 ### V2 Hardened Pipeline (OR-BM25 + BM25Okapi + Decoupled Retrieval Metrics)
-Measured locally against PostgreSQL + `pgvector` (`local_dev` 384-d embeddings + extractive synthesis; 70 answerable + 30 unanswerable/adversarial/cross-workspace questions):
+Measured against both local PostgreSQL and **live Neon PostgreSQL (`us-east-2`, `pgvector 0.8.7`)** (`local_dev` 384-d embeddings + extractive synthesis; 70 answerable + 30 unanswerable/adversarial/cross-workspace questions). Retrieval and guardrail scores matched identically across local and Neon; remote Neon TLS round-trip average latency was `1848.44 ms` (Baseline) and `3235.17 ms` (Advanced):
 
 | Metric | Baseline RAG (100 Q) | Advanced RAG (100 Q) | Held-Out Baseline (70 Q) | Held-Out Advanced (70 Q) |
 |---|---:|---:|---:|---:|

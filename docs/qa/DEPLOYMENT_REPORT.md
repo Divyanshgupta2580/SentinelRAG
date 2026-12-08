@@ -1,5 +1,6 @@
 # SentinelRAG — Deployment Readiness Report
 
+- **Neon PostgreSQL (`us-east-2`):** **VERIFIED LIVE** (`pgvector 0.8.7` enabled, schema migrated, synthetic demo & CVE/KEV datasets seeded).
 - **GitHub Actions CI (Run `48139111898`, commit `4f7b9ff`):**
   - `frontend`: PASSED (`21s`)
   - `backend`: PASSED (`44s`, Ruff + 15/15 Pytest against `pgvector/pgvector:pg16`)
