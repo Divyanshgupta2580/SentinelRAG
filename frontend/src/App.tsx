@@ -73,6 +73,7 @@ export function App() {
     setStoredWorkspace(null);
     setUser(null);
     setWorkspaces([]);
+    setActiveTab("dashboard");
   }
 
   if (checkingSession) {

@@ -53,3 +53,36 @@ jobs:
       - name: Install & Build
         working-directory: frontend
         run: npm ci && npm run build && npm test
+
+  render-container-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Dockerfile
+        run: docker build -f backend/Dockerfile -t sentinelrag-api:ci .
+      - name: Run container under Render Free Tier limits (512MB / 0.1 CPU)
+        run: |
+          docker network create sr_net
+          docker run -d --name sr_db --network sr_net \
+            -e POSTGRES_DB=sentinelrag -e POSTGRES_USER=sentinel -e POSTGRES_PASSWORD=sentinel_ci \
+            pgvector/pgvector:pg16
+          sleep 5
+          START_TS=$(date +%s%3N)
+          docker run -d --name sr_api --network sr_net \
+            --memory=512m --memory-swap=512m --cpus=0.1 \
+            -e DATABASE_URL=postgresql://sentinel:sentinel_ci@sr_db:5432/sentinelrag \
+            -e APP_SECRET_KEY=ci-render-verify-secret \
+            -p 8000:8000 sentinelrag-api:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/ready; then
+              END_TS=$(date +%s%3N)
+              echo "Startup ready in $((END_TS - START_TS)) ms"
+              break
+            fi
+            sleep 1
+          done
+          docker stats --no-stream sr_api
+          OOM=$(docker inspect -f '{{.State.OOMKilled}}' sr_api)
+          echo "OOMKilled=$OOM"
+          test "$OOM" = "false"
+          docker rm -f sr_api sr_db && docker network rm sr_net

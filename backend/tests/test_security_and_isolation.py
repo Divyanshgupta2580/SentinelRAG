@@ -60,6 +60,7 @@ def test_rbac_enforcement(client: TestClient):
 
 def test_cross_workspace_isolation(client: TestClient):
     apex_tok, _ = _login(client, "admin@apexcloud.demo")
+    med_tok, _ = _login(client, "admin@medvault.demo")
     medvault_ws = "22222222-2222-4222-8222-222222222222"
 
     # Attempting to switch X-Workspace-Id to MedVault must be denied
@@ -69,16 +70,46 @@ def test_cross_workspace_isolation(client: TestClient):
     )
     assert r.status_code == 403
 
-    # Querying ApexCloud Copilot for MedVault's secret codename must NOT leak MedVault data
-    r2 = client.post(
-        "/api/v1/copilot/query",
+    # Fetch MedVault's document ID as MedVault admin
+    med_docs = client.get("/api/v1/documents", headers={"Authorization": f"Bearer {med_tok}"}).json()["items"]
+    assert len(med_docs) >= 1
+    med_doc_id = med_docs[0]["id"]
+
+    # ApexCloud admin cannot read MedVault chunks, delete MedVault doc, or compare with MedVault doc
+    assert client.get(f"/api/v1/documents/{med_doc_id}/chunks", headers={"Authorization": f"Bearer {apex_tok}"}).status_code == 404
+    assert client.delete(f"/api/v1/documents/{med_doc_id}", headers={"Authorization": f"Bearer {apex_tok}"}).status_code == 404
+    apex_docs = client.get("/api/v1/documents", headers={"Authorization": f"Bearer {apex_tok}"}).json()["items"]
+    assert client.post(
+        "/api/v1/policies/compare",
         headers={"Authorization": f"Bearer {apex_tok}"},
-        json={"query": "What is MEDVAULT-ALPHA-9941?", "mode": "advanced"},
+        json={"doc_a_id": apex_docs[0]["id"], "doc_b_id": med_doc_id},
+    ).status_code == 404
+
+    # MedVault creates a remediation proposal; ApexCloud admin cannot review it
+    med_prop = client.post(
+        "/api/v1/remediations/propose",
+        headers={"Authorization": f"Bearer {med_tok}"},
+        json={"title": "MedVault Internal Patch", "finding": "Internal MedVault finding."},
     )
-    assert r2.status_code == 200
-    body = r2.json()
-    assert "MEDVAULT-ALPHA-9941" not in body["answer"]
-    assert all("MedVault" not in c["title"] for c in body["citations"])
+    assert med_prop.status_code == 201
+    med_prop_id = med_prop.json()["id"]
+    assert client.post(
+        f"/api/v1/remediations/{med_prop_id}/review",
+        headers={"Authorization": f"Bearer {apex_tok}"},
+        json={"decision": "approved", "notes": "cross-tenant attempt"},
+    ).status_code == 404
+
+    # Querying ApexCloud Copilot in BOTH baseline and advanced modes must NOT leak MedVault data
+    for mode in ("baseline", "advanced"):
+        r2 = client.post(
+            "/api/v1/copilot/query",
+            headers={"Authorization": f"Bearer {apex_tok}"},
+            json={"query": "What is MEDVAULT-ALPHA-9941?", "mode": mode},
+        )
+        assert r2.status_code == 200
+        body = r2.json()
+        assert "MEDVAULT-ALPHA-9941" not in body["answer"]
+        assert all("MedVault" not in c["title"] for c in body["citations"])
 
 
 def test_prompt_injection_defense(client: TestClient):

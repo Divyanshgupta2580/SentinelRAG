@@ -67,7 +67,7 @@ def dashboard_overview(ctx: AuthContext = Depends(require_perm("read"))) -> dict
                        COUNT(*) FILTER (WHERE status = 'prune') AS success_cnt,
                        COALESCE(AVG(latency_ms), 0) AS avg_latency_ms
                 FROM prune_telemetry
-                WHERE workspace_id = %s OR workspace_id IS NULL
+                WHERE workspace_id = %s
                 """,
                 (ctx.workspace_id,),
             )
@@ -368,7 +368,7 @@ def get_prune_telemetry(ctx: AuthContext = Depends(require_perm("read"))) -> dic
                     COUNT(*) FILTER (WHERE cache_hit = FALSE) AS cache_misses,
                     COUNT(*) FILTER (WHERE error_code LIKE '%%RATE_LIMIT%%') AS rate_limit_events
                 FROM prune_telemetry
-                WHERE workspace_id = %s OR workspace_id IS NULL
+                WHERE workspace_id = %s
                 """,
                 (ctx.workspace_id,),
             )
@@ -377,7 +377,7 @@ def get_prune_telemetry(ctx: AuthContext = Depends(require_perm("read"))) -> dic
                 """
                 SELECT id, feature_id, model, status, latency_ms, total_tokens, cache_hit, error_code, created_at
                 FROM prune_telemetry
-                WHERE workspace_id = %s OR workspace_id IS NULL
+                WHERE workspace_id = %s
                 ORDER BY created_at DESC
                 LIMIT 25
                 """,
@@ -448,10 +448,13 @@ def get_workspace_settings(ctx: AuthContext = Depends(require_perm("read"))) -> 
         "providers": {
             "prune_configured": bool(s.prune_api_key.strip()),
             "prune_model": s.prune_model,
+            "generation_type": "live_prune_llm" if bool(s.prune_api_key.strip()) else "extractive_local_fallback",
             "embedding_provider": s.embedding_provider,
             "embedding_model": s.embedding_model,
+            "embedding_type": "neural_semantic_remote" if s.embedding_provider in ("cloudflare", "openai_compat") else "deterministic_local_hash",
             "reranker_provider": s.reranker_provider,
             "reranker_model": s.reranker_model,
+            "reranker_type": "cross_encoder_remote" if s.reranker_provider == "cloudflare" else "lexical_cross_score",
         },
     }
 

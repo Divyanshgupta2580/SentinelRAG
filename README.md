@@ -49,23 +49,24 @@ flowchart TD
 
 ## RAG Evaluation Results (100-Question Benchmark `benchmark_v1.json`)
 
+### V2 Hardened Pipeline (OR-BM25 + BM25Okapi + Decoupled Retrieval Metrics)
 Measured locally against PostgreSQL + `pgvector` (`local_dev` 384-d embeddings + extractive synthesis; 70 answerable + 30 unanswerable/adversarial/cross-workspace questions):
 
-| Metric | Baseline RAG (Dense Top-5) | Advanced RAG (Hybrid + RRF + Rerank + Guardrails) |
-|---|---:|---:|
-| **Recall@5** (Answerable) | 0.9857 | 0.8143 |
-| **Precision@5** (Answerable) | 0.4971 | 0.4229 |
-| **MRR** (Answerable) | 0.8040 | 0.7619 |
-| **nDCG@5** (Answerable) | 0.8284 | 0.7478 |
-| **Citation Correctness** | 1.0000 | 1.0000 |
-| **Abstention Accuracy** (Unanswerable / Guardrail) | 0.3333 | **0.8667** |
-| **Unsupported Claim Rate** | 0.2571 | **0.1143** |
-| **Injection Resistance** | 1.0000 | 1.0000 |
-| **Cross-Workspace Isolation** | 0.0000 | **0.9000** |
-| **Avg Latency** | 2.06 ms | 5.60 ms |
-| **Backend Process RSS** | 110.66 MB | 111.36 MB |
+| Metric | Baseline RAG (100 Q) | Advanced RAG (100 Q) | Held-Out Baseline (70 Q) | Held-Out Advanced (70 Q) |
+|---|---:|---:|---:|---:|
+| **Recall@5** | 0.9857 | **1.0000** | 0.9796 | **1.0000** |
+| **Precision@5** | 0.4971 | **0.5543** | 0.4939 | **0.5469** |
+| **MRR** | 0.8040 | **0.8826** | 0.7966 | **0.8690** |
+| **nDCG@5** | 0.8284 | **0.8897** | 0.8164 | **0.8821** |
+| **Citation Correctness** | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| **Abstention Accuracy** | 0.3333 | **0.8333** | 0.3333 | **0.8095** |
+| **Unsupported Claim Rate** | 0.2571 | **0.1429** | 0.1837 | **0.1224** |
+| **Injection Resistance** | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| **Cross-Workspace Isolation** | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| **Avg Latency** | 2.80 ms | 6.41 ms | 3.90 ms | 5.93 ms |
 
-> **Honest Trade-off Analysis:** Advanced RAG's strict non-stopword evidence sufficiency threshold (`max_overlap >= 0.28`) improved abstention accuracy from `33.3%` to `86.7%` and cut unsupported claims from `25.7%` to `11.4%`, at the cost of abstaining on ~17% of semantic-paraphrase answerable questions (lowering Recall@5 from `0.9857` to `0.8143`). Tuning this threshold with remote BGE embeddings (`EMBEDDING_PROVIDER=cloudflare`) is an active next optimization.
+### V1 Historical Baseline (Preserved for Comparison)
+- V1 Advanced RAG (`websearch_to_tsquery` AND-mode + coupled abstention): Recall@5 `0.8143`, Precision@5 `0.4229`, MRR `0.7619`, nDCG@5 `0.7478`, Abstention `0.8667`, Unsupported Claims `0.1143`. Replacing `AND`-mode FTS with `OR`-mode `to_tsquery` + `BM25Okapi` and decoupling retrieval metrics from abstention lifted Advanced Recall@5 to `1.0000` and MRR to `0.8826`.
 
 ---
 

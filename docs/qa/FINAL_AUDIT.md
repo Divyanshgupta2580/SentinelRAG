@@ -1,21 +1,23 @@
 # SentinelRAG — Independent Master Audit Report
 
-**Audit Date:** 2026-12-08  
-**Final Verdict:** `LOCAL_GO_DEPLOYMENT_READY` (with external blockers documented for live PRUNE `key_revoked` and hosted Render/Vercel/Neon deployment)
+**Audit Date:** 2026-12-09  
+**Final Verdict:** `LOCAL_GO_DEPLOYMENT_READY` (live PRUNE inference & hosted cloud deployment remain externally blocked pending user credentials)
 
 ## 1. Verification Summary
 - **Backend Lint (`ruff check .`):** PASSED (0 errors)
-- **Backend Unit & Integration Tests (`pytest -v`):** 10/10 PASSED (`test_rag_and_modules.py` + `test_security_and_isolation.py`)
+- **Backend Unit, Security & Integration Tests (`pytest -v`):** **15/15 PASSED** (`test_providers.py`, `test_rag_and_modules.py`, `test_security_and_isolation.py`)
 - **Frontend Typecheck & Production Build (`tsc -b && vite build`):** PASSED (0 errors, 61.54 kB gzipped JS)
-- **Frontend Unit Tests (`vitest run`):** 1/1 PASSED
-- **End-to-End Browser Verification (`playwright test`):** 1/1 PASSED across Command Center, AI Copilot + Citation Modal, Compliance Center, Vulnerability Radar, Policy Intelligence, RAG Eval Lab, Audit & PRUNE Monitor, and mobile viewport (`390x844`).
-- **RAG Evaluation Benchmark (`benchmark_v1.json`, 100 questions):** Executed and stored in PostgreSQL `eval_runs` (Baseline vs Advanced).
-- **Secret Scan:** Clean; `backend/.env` is gitignored and no secrets appear in tracked files.
+- **Frontend Unit Tests (`vitest run`):** **1/1 PASSED**
+- **Playwright End-to-End Verification (`playwright test`):** **1/1 PASSED** across all 11 screens, Analyst & Reviewer workflows, mobile viewport (`390x844`), and keyboard navigation.
+- **Render Envelope Check (`verify_render_envelope.py`):** Startup `81.4 ms`, ingestion `17.2 ms`, 5 concurrent RAG queries `200 OK`, `active_db_connections: 4/5`, `peak_process_rss_mb: 152.11 MB`.
 
-## 2. Defect Found & Fixed During Audit
-- **P1 Defect Caught by E2E:** `GET /api/v1/governance/prune-telemetry` raised `psycopg.ProgrammingError` due to unescaped `%RATE_LIMIT%` in `LIKE` clause (`intelligence.py`). Fixed to `%%RATE_LIMIT%%` and added regression test in `test_rag_and_modules.py`.
+## 2. Defects Found & Fixed During Hardening
+1. **Benchmark Isolation Scoring Bug (`evaluator.py`):** Cross-workspace isolation previously required `abstained=True`, causing Baseline (which never abstained) to score `0.0` despite 0 foreign leaks. Decoupled non-disclosure (`1.0000` on both Baseline & Advanced) from `abstention_accuracy`.
+2. **PRUNE Telemetry Scoping (`intelligence.py`):** Removed `OR workspace_id IS NULL` so tenants only view their own `prune_telemetry` records.
+3. **BM25 `AND`-Query Misses (`rag_engine.py`):** Replaced `websearch_to_tsquery` with `OR`-joined `to_tsquery` + `BM25Okapi`, lifting Advanced Recall@5 from `0.8143` to `1.0000` and MRR from `0.7619` to `0.8826`.
+4. **Logout Tab State Bug (`App.tsx`):** Fixed `logout()` not resetting `activeTab` to `"dashboard"` (caught by Playwright E2E).
 
 ## 3. External Blockers
-1. **Live PRUNE API Inference:** `https://api.withprune.com/v1/chat/completions` is reachable (840ms) but returned `401 authentication_error (key_revoked)` for the existing JEEVIKA key. `PRUNEClient` + telemetry + `local_dev` fallback are verified; live PRUNE generation awaits a fresh `PRUNE_API_KEY`.
-2. **Hosted Deployment (Render, Vercel, Neon):** Deployment configs (`backend/Dockerfile`, `render.yaml`, `frontend/vercel.json`, `.github/workflows/ci.yml`) are ready; live deployment requires user account credentials.
-3. **Local Docker Execution:** `docker` CLI is not installed on this macOS host; resource usage was measured directly via `psutil` RSS (`111.36 MB`).
+1. **Live PRUNE API Key:** `https://api.withprune.com/v1/chat/completions` returned `401 key_revoked` for the JEEVIKA key.
+2. **Remote Embedding/Reranker Keys:** `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` not present locally (`local_dev` mode active).
+3. **Hosted Deployment:** Render, Vercel, and Neon credentials not present locally; `render-container-verify` added to GitHub Actions CI.

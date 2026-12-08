@@ -46,6 +46,7 @@ class RAGResponse:
     model: str
     latency_ms: int
     token_usage: dict = field(default_factory=dict)
+    retrieved_docs_debug: list[dict] = field(default_factory=list)
 
 
 def classify_query(query: str) -> str:
@@ -77,8 +78,8 @@ def _detect_conflicts(evidences: list[RetrievedEvidence]) -> list[str]:
 
 
 def _dense_search(workspace_id: str, query_vec: list[float], limit: int = 20, doc_type: str | None = None) -> list[dict]:
-    filters = ["c.workspace_id = %s"]
-    params: list = [workspace_id]
+    filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
+    params: list = [workspace_id, workspace_id, workspace_id]
     if doc_type:
         filters.append("d.doc_type = %s")
         params.append(doc_type)
@@ -105,12 +106,27 @@ def _dense_search(workspace_id: str, query_vec: list[float], limit: int = 20, do
             return list(cur.fetchall())
 
 
+STOPWORDS = {
+    "what", "which", "who", "when", "where", "how", "is", "are", "was", "were",
+    "the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "with", "by",
+    "does", "do", "did", "our", "this", "that", "from", "between", "under", "still",
+}
+
+
 def _bm25_search(workspace_id: str, query: str, limit: int = 20, doc_type: str | None = None) -> list[dict]:
-    filters = ["c.workspace_id = %s"]
-    params: list = [workspace_id]
+    from rank_bm25 import BM25Okapi
+
+    filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
+    params: list = [workspace_id, workspace_id, workspace_id]
     if doc_type:
         filters.append("d.doc_type = %s")
         params.append(doc_type)
+
+    tokens = [t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1]
+    or_tsquery = " | ".join(re.sub(r"[^a-z0-9]", "", t) for t in tokens[:12])
+    or_tsquery = " | ".join(part for part in or_tsquery.split(" | ") if part)
+    if not or_tsquery:
+        return []
 
     exact_ids = ID_RE.findall(query)
     where_sql = " AND ".join(filters)
@@ -124,17 +140,17 @@ def _bm25_search(workspace_id: str, query: str, limit: int = 20, doc_type: str |
                         c.id AS child_id, c.parent_id, c.document_id, c.content, c.metadata_json,
                         d.title, d.doc_type, d.current_version,
                         p.heading, p.page_number, p.content AS parent_content,
-                        (ts_rank_cd(c.search_tsv, websearch_to_tsquery('english', %s)) +
-                         CASE WHEN c.content ILIKE %s THEN 2.0 ELSE 0.0 END) AS bm25_score
+                        (ts_rank_cd(c.search_tsv, to_tsquery('english', %s)) +
+                         CASE WHEN c.content ILIKE %s THEN 2.0 ELSE 0.0 END) AS fts_score
                     FROM child_chunks c
                     JOIN parent_chunks p ON p.id = c.parent_id
                     JOIN documents d ON d.id = c.document_id
                     WHERE {where_sql}
-                      AND (c.search_tsv @@ websearch_to_tsquery('english', %s) OR c.content ILIKE %s)
-                    ORDER BY bm25_score DESC
+                      AND (c.search_tsv @@ to_tsquery('english', %s) OR c.content ILIKE %s)
+                    ORDER BY fts_score DESC
                     LIMIT %s
                     """,
-                    [query, like_pattern, *params, query, like_pattern, limit],
+                    [or_tsquery, like_pattern, *params, or_tsquery, like_pattern, limit * 2],
                 )
             else:
                 cur.execute(
@@ -143,18 +159,28 @@ def _bm25_search(workspace_id: str, query: str, limit: int = 20, doc_type: str |
                         c.id AS child_id, c.parent_id, c.document_id, c.content, c.metadata_json,
                         d.title, d.doc_type, d.current_version,
                         p.heading, p.page_number, p.content AS parent_content,
-                        ts_rank_cd(c.search_tsv, websearch_to_tsquery('english', %s)) AS bm25_score
+                        ts_rank_cd(c.search_tsv, to_tsquery('english', %s)) AS fts_score
                     FROM child_chunks c
                     JOIN parent_chunks p ON p.id = c.parent_id
                     JOIN documents d ON d.id = c.document_id
                     WHERE {where_sql}
-                      AND c.search_tsv @@ websearch_to_tsquery('english', %s)
-                    ORDER BY bm25_score DESC
+                      AND c.search_tsv @@ to_tsquery('english', %s)
+                    ORDER BY fts_score DESC
                     LIMIT %s
                     """,
-                    [query, *params, query, limit],
+                    [or_tsquery, *params, or_tsquery, limit * 2],
                 )
-            return list(cur.fetchall())
+            rows = list(cur.fetchall())
+
+    if not rows:
+        return []
+    corpus = [TOKEN_RE.findall(str(r["content"]).lower()) for r in rows]
+    bm25 = BM25Okapi(corpus)
+    scores = bm25.get_scores(tokens)
+    for row, b_score in zip(rows, scores):
+        row["bm25_score"] = float(b_score) + (2.0 if exact_ids and exact_ids[0].lower() in str(row["content"]).lower() else 0.0)
+    rows.sort(key=lambda r: r["bm25_score"], reverse=True)
+    return rows[:limit]
 
 
 def _reciprocal_rank_fusion(dense_rows: list[dict], bm25_rows: list[dict], k: int = 60) -> list[dict]:
@@ -305,16 +331,21 @@ def run_rag_query(
             if len(selected_rows) >= 5:
                 break
 
+    retrieved_debug = [
+        {"document_id": str(r["document_id"]), "title": str(r["title"]), "dense_score": round(float(r.get("dense_score", 0.0)), 4)}
+        for r in selected_rows
+    ]
+
     # Evidence sufficiency check (ignoring common English stopwords)
-    stopwords = {"what", "which", "who", "when", "where", "how", "is", "are", "was", "were", "the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "with", "by", "does", "do", "did", "our", "this", "that"}
-    q_tokens = {t for t in TOKEN_RE.findall(query.lower()) if t not in stopwords and len(t) > 1}
+    q_tokens = {t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1}
     max_overlap = 0.0
+    max_dense = max((float(r.get("dense_score", 0.0)) for r in selected_rows), default=0.0)
     for row in selected_rows:
         p_tokens = set(TOKEN_RE.findall(str(row["parent_content"]).lower()))
         ov = len(q_tokens & p_tokens) / max(len(q_tokens), 1)
         max_overlap = max(max_overlap, ov)
 
-    if not selected_rows or (mode == "advanced" and max_overlap < 0.28):
+    if not selected_rows or (mode == "advanced" and max_overlap < 0.25 and max_dense < 0.34):
         _audit_retrieval(workspace_id, user_id, query, mode, True)
         return RAGResponse(
             answer="Insufficient verified evidence in the authorised workspace knowledge base to answer this question.",
@@ -329,6 +360,7 @@ def run_rag_query(
             provider_mode="abstention_gate",
             model="evidence-sufficiency-gate",
             latency_ms=int((time.perf_counter() - start) * 1000),
+            retrieved_docs_debug=retrieved_debug,
         )
 
     injection_signals: list[str] = []
@@ -443,4 +475,5 @@ def run_rag_query(
         model=model,
         latency_ms=int((time.perf_counter() - start) * 1000),
         token_usage=token_usage,
+        retrieved_docs_debug=retrieved_debug,
     )

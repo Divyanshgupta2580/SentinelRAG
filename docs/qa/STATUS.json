@@ -1,13 +1,13 @@
 {
   "project": "SentinelRAG",
-  "phase": "Phase 12 Independent Audit Complete",
+  "phase": "Hardening, RAG Optimisation & Release Audit Complete",
   "verdict": "LOCAL_GO_DEPLOYMENT_READY",
   "features_total": 13,
   "features_verified": 12,
   "features_externally_blocked_live_key": 1,
   "tests": {
     "backend_ruff": { "errors": 0 },
-    "backend_pytest": { "passed": 10, "failed": 0 },
+    "backend_pytest": { "passed": 15, "failed": 0 },
     "frontend_build": { "errors": 0 },
     "frontend_vitest": { "passed": 1, "failed": 0 },
     "playwright_e2e": { "passed": 1, "failed": 0 }
@@ -15,6 +15,12 @@
   "prune_connectivity": "BLOCKED_EXTERNAL_KEY_REVOKED",
   "rag_eval_completed": true,
   "rag_eval_sample_size": 100,
-  "measured_rss_mb": 111.36,
-  "updated_at": "2026-12-08T23:59:59+05:30"
+  "rag_metrics_v2": {
+    "advanced_recall_at_5": 1.0,
+    "advanced_mrr": 0.8826,
+    "advanced_ndcg_at_5": 0.8897,
+    "cross_workspace_isolation": 1.0
+  },
+  "measured_peak_rss_mb": 152.11,
+  "updated_at": "2026-12-09T00:35:00+05:30"
 }

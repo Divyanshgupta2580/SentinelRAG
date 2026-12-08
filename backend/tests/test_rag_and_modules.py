@@ -68,6 +68,63 @@ def test_pdf_ingestion_retrieval_and_delete_cleanup(client: TestClient):
     assert all(c["document_id"] != doc_id for c in q2.json()["citations"])
 
 
+def test_duplicate_detection_and_document_versioning(client: TestClient):
+    tok = _login(client, "analyst@apexcloud.demo")
+    content_v1 = b"# Versioning Test Policy\nRetention is 90 days (VER-TEST-90)."
+    up1 = client.post(
+        "/api/v1/documents/upload",
+        headers={"Authorization": f"Bearer {tok}"},
+        data={"title": "Versioning Test Policy", "doc_type": "policy"},
+        files={"file": ("ver_test.md", content_v1, "text/markdown")},
+    )
+    assert up1.status_code == 201
+    doc_id = up1.json()["document_id"]
+
+    # Exact duplicate -> skipped
+    dup = client.post(
+        "/api/v1/documents/upload",
+        headers={"Authorization": f"Bearer {tok}"},
+        data={"title": "Versioning Test Policy", "doc_type": "policy"},
+        files={"file": ("ver_test.md", content_v1, "text/markdown")},
+    )
+    assert dup.status_code == 201
+    assert dup.json()["status"] == "duplicate_skipped"
+
+    # Updated content with same title -> version 2
+    content_v2 = b"# Versioning Test Policy\nRetention is 180 days (VER-TEST-180)."
+    up2 = client.post(
+        "/api/v1/documents/upload",
+        headers={"Authorization": f"Bearer {tok}"},
+        data={"title": "Versioning Test Policy", "doc_type": "policy"},
+        files={"file": ("ver_test_v2.md", content_v2, "text/markdown")},
+    )
+    assert up2.status_code == 201
+    assert up2.json()["version"] == 2
+
+    # Cleanup
+    assert client.delete(f"/api/v1/documents/{doc_id}", headers={"Authorization": f"Bearer {tok}"}).status_code == 200
+
+
+def test_conflicting_evidence_and_baseline_mode(client: TestClient):
+    tok = _login(client, "analyst@apexcloud.demo")
+    r = client.post(
+        "/api/v1/copilot/query",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"query": "Is MFA optional for staging dashboards or mandatory with zero exemptions?", "mode": "advanced"},
+    )
+    assert r.status_code == 200
+    assert len(r.json()["conflicts_detected"]) >= 1
+
+    r_base = client.post(
+        "/api/v1/copilot/query",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"query": "What encryption standard is used for production databases at rest?", "mode": "baseline"},
+    )
+    assert r_base.status_code == 200
+    assert r_base.json()["pipeline_mode"] == "baseline"
+    assert len(r_base.json()["citations"]) >= 1
+
+
 def test_unanswerable_abstention(client: TestClient):
     tok = _login(client, "analyst@apexcloud.demo")
     r = client.post(
