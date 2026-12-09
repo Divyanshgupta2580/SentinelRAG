@@ -11,7 +11,8 @@
 | `VITE_API_BASE_URL` in bundle | Verified | `https://sentinelrag-7fvf.onrender.com` |
 | Render `GET /health` | `200 OK` | `301 ms`, `{"status":"ok","service":"sentinelrag-api"}` |
 | Render `GET /ready` | `200 OK` | `498 ms`, `{"status":"ready","database":"connected"}` (Neon `pgvector`) |
-| Render CORS preflight (`Origin: https://frontend-three-alpha-85.vercel.app`) | **FAIL (`400`)** | `Access-Control-Allow-Origin: None` — Render `CORS_ORIGINS` env var does not yet include `https://frontend-three-alpha-85.vercel.app` |
+| Render CORS preflight (`Origin: https://frontend-three-alpha-85.vercel.app`) | **PASS (`200`)** | `Access-Control-Allow-Origin: https://frontend-three-alpha-85.vercel.app` (verified after Render `CORS_ORIGINS` update) |
+| Hosted Playwright E2E (All 11 Screens + Live PRUNE + Mobile `390×844`) | **PASS** | `consoleErrors: []`, `badResponses: []`, `mobileOverflow: false` |
 
 ## 1.2 Hosted Backend Functional & Live PRUNE Checks (Direct API)
 - **Auth (`POST /api/v1/auth/login`):** `200 OK`
