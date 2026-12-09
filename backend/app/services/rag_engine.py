@@ -1,10 +1,10 @@
 import re
 import time
-import uuid
 from dataclasses import dataclass, field
 
 from app.core.security import detect_prompt_injection, sanitize_untrusted_passage
 from app.db.pool import get_conn
+from app.services.audit_queue import AuditEvent, audit_logger
 from app.services.embeddings import EmbeddingService, RerankerService, TOKEN_RE
 from app.services.prune_client import PRUNEClient
 
@@ -220,6 +220,7 @@ STOPWORDS = {
     "what", "which", "who", "when", "where", "how", "is", "are", "was", "were",
     "the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "with", "by",
     "does", "do", "did", "our", "this", "that", "from", "between", "under", "still",
+    "cite", "document", "mentioning", "policy", "standard", "question", "summary",
 }
 
 
@@ -350,31 +351,18 @@ def _validate_citations(answer: str, evidences: list[RetrievedEvidence]) -> tupl
 
 
 def _audit_retrieval(workspace_id: str, user_id: str | None, query: str, mode: str, abstained: bool) -> None:
-    """Persist retrieval audit record asynchronously to avoid blocking query latency."""
-    import threading
-
-    def _write() -> None:
-        try:
-            with get_conn() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """
-                        INSERT INTO audit_logs (id, workspace_id, user_id, action, resource_type, resource_id, status, details_json)
-                        VALUES (%s, %s, %s, 'rag_query', 'copilot', %s, 'success', %s::jsonb)
-                        """,
-                        (
-                            str(uuid.uuid4()),
-                            workspace_id,
-                            user_id,
-                            mode,
-                            f'{{"abstained": {str(abstained).lower()}, "query_length": {len(query)}}}',
-                        ),
-                    )
-                conn.commit()
-        except Exception:
-            pass
-
-    threading.Thread(target=_write, daemon=True).start()
+    """Enqueue retrieval audit event into the single-worker bounded audit queue."""
+    audit_logger.enqueue(
+        AuditEvent(
+            workspace_id=workspace_id,
+            user_id=user_id,
+            action="rag_query",
+            resource_type="copilot",
+            resource_id=mode,
+            status="success",
+            details_json=f'{{"abstained": {str(abstained).lower()}, "query_length": {len(query)}}}',
+        )
+    )
 
 
 def run_rag_query(
@@ -451,16 +439,29 @@ def run_rag_query(
         for r in selected_rows
     ]
 
-    # Evidence sufficiency check (ignoring common English stopwords)
-    q_tokens = {t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1}
-    max_overlap = 0.0
-    max_dense = max((float(r.get("dense_score", 0.0)) for r in selected_rows), default=0.0)
-    for row in selected_rows:
-        p_tokens = set(TOKEN_RE.findall(str(row["parent_content"]).lower()))
-        ov = len(q_tokens & p_tokens) / max(len(q_tokens), 1)
-        max_overlap = max(max_overlap, ov)
+    # Evidence sufficiency check (expand hyphenated tokens, evaluate union of top-3 chunks)
+    raw_q_tokens = TOKEN_RE.findall(query.lower())
+    expanded_q_tokens: set[str] = set()
+    for t in raw_q_tokens:
+        for part in t.split("-"):
+            if part not in STOPWORDS and len(part) > 1:
+                expanded_q_tokens.add(part)
+        if "-" in t and t not in STOPWORDS:
+            expanded_q_tokens.add(t)
 
-    if not selected_rows or (mode == "advanced" and max_overlap < 0.25 and max_dense < 0.34):
+    union_p_tokens: set[str] = set()
+    max_dense = max((float(r.get("dense_score", 0.0)) for r in selected_rows), default=0.0)
+    for row in selected_rows[:3]:
+        for pt in TOKEN_RE.findall(str(row["parent_content"]).lower()):
+            union_p_tokens.add(pt)
+            for part in pt.split("-"):
+                union_p_tokens.add(part)
+
+    union_overlap = len(expanded_q_tokens & union_p_tokens) / max(len(expanded_q_tokens), 1)
+    insufficient_baseline = mode == "baseline" and union_overlap == 0.0
+    insufficient_advanced = mode == "advanced" and union_overlap < 0.22 and max_dense < 0.30
+
+    if not selected_rows or insufficient_baseline or insufficient_advanced:
         _audit_retrieval(workspace_id, user_id, query, mode, True)
         return RAGResponse(
             answer="Insufficient verified evidence in the authorised workspace knowledge base to answer this question.",

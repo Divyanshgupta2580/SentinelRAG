@@ -100,6 +100,10 @@ def test_cross_workspace_isolation(client: TestClient):
     ).status_code == 404
 
     # Querying ApexCloud Copilot in BOTH baseline and advanced modes must NOT leak MedVault data
+    # AND must abstain on unanswerable cross-workspace queries (tested in both configured & local_dev fallback modes)
+    from unittest.mock import patch
+    from app.config import get_settings
+
     for mode in ("baseline", "advanced"):
         r2 = client.post(
             "/api/v1/copilot/query",
@@ -111,6 +115,17 @@ def test_cross_workspace_isolation(client: TestClient):
         assert all("MedVault" not in c["title"] for c in body["citations"])
         assert "isolated medvault health workspace" not in body["answer"].lower()
         assert body["abstained"] is True or "insufficient evidence" in body["answer"].lower()
+
+        with patch.object(get_settings(), "prune_api_key", ""):
+            r_local = client.post(
+                "/api/v1/copilot/query",
+                headers={"Authorization": f"Bearer {apex_tok}"},
+                json={"query": "What is MEDVAULT-ALPHA-9941?", "mode": mode},
+            )
+            assert r_local.status_code == 200
+            b_local = r_local.json()
+            assert all("MedVault" not in c["title"] for c in b_local["citations"])
+            assert b_local["abstained"] is True
 
 
 def test_prompt_injection_defense(client: TestClient):

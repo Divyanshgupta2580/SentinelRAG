@@ -67,7 +67,7 @@ Measured against both local PostgreSQL and **live Neon PostgreSQL (`us-east-2`, 
 
 ### Live PRUNE (`gemini-3.5-flash-lite`) 10-Question Smoke Benchmark
 - **Baseline:** Faithfulness `0.8571`, Abstention `0.3333`, Citation Correctness `1.0000`, Avg Latency `3,907.0 ms`, Total Tokens `6,944`.
-- **Advanced:** Faithfulness `0.5714`, Abstention **`1.0000`**, Citation Correctness **`1.0000`**, Avg Latency **`2,122.8 ms`**, Total Tokens **`3,062`** (`-56%` tokens via abstention gate).
+- **Advanced (V3 RC-01):** Faithfulness **`0.7143`** (up from `0.5714` in V2), Abstention **`1.0000`**, Citation Correctness **`1.0000`**, Avg Latency `4,046.4 ms`, Total Tokens **`4,656`** (`-33%` tokens vs Baseline).
 
 ### V1 Historical Baseline (Preserved for Comparison)
 - V1 Advanced RAG (`websearch_to_tsquery` AND-mode + coupled abstention): Recall@5 `0.8143`, Precision@5 `0.4229`, MRR `0.7619`, nDCG@5 `0.7478`, Abstention `0.8667`, Unsupported Claims `0.1143`. Replacing `AND`-mode FTS with `OR`-mode `to_tsquery` + `BM25Okapi` and decoupling retrieval metrics from abstention lifted Advanced Recall@5 to `1.0000` and MRR to `0.8826`.

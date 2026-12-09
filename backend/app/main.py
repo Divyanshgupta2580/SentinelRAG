@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.db.pool import close_pool, get_conn, run_migrations
 from app.routers import auth, documents_copilot, intelligence
+from app.services.audit_queue import audit_logger
 from app.services.demo_seed import seed_demo_environment
 
 
@@ -15,6 +16,8 @@ async def lifespan(_: FastAPI):
     run_migrations()
     seed_demo_environment()
     yield
+    audit_logger.flush(timeout=5.0)
+    audit_logger.shutdown(timeout=5.0)
     close_pool()
 
 
