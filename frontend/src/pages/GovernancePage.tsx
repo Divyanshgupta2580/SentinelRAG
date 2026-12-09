@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
-import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { Badge, Card, ErrorState, LoadingState, SectionHeader } from "../components/ui";
 
 interface AuditItem {
   id: string;
@@ -69,40 +69,43 @@ export function GovernancePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Audit &amp; Governance + PRUNE Monitor</h2>
-        <p className="text-xs text-slate-500">Immutable workspace audit trail and real PRUNE gateway telemetry.</p>
-      </div>
+      <SectionHeader
+        title="Audit & Governance + PRUNE Monitor"
+        subtitle="Immutable workspace audit trail and live PRUNE gateway telemetry."
+      />
 
       {prune && (
-        <Card className="p-4 space-y-3">
+        <Card className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-900">PRUNE Telemetry ({prune.model})</h3>
+            <h3 className="text-sm font-semibold text-ember-text">PRUNE Telemetry ({prune.model})</h3>
             <div className="flex gap-2">
-              <Badge tone={prune.configured ? "teal" : "amber"}>
-                {prune.configured ? "Key Configured" : "Local Dev Mode"}
+              <Badge tone={prune.configured ? "emerald" : "amber"}>
+                {prune.configured ? "Live PRUNE Configured" : "Local Dev Mode"}
               </Badge>
               <Badge tone="slate">Est. Cost: {prune.estimated_cost_usd}</Badge>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-slate-500 block">Total Requests</span>
-              <strong className="text-base text-slate-900">{prune.summary.total_requests}</strong>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+            <div className="p-3 rounded-lg bg-ember-bg border border-ember-border">
+              <span className="text-ember-textMuted block">Total Requests</span>
+              <strong className="text-lg text-ember-text mt-0.5 block">{prune.summary.total_requests}</strong>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-slate-500 block">Success / Failed</span>
-              <strong className="text-base text-slate-900">
-                {prune.summary.successful_requests} / {prune.summary.failed_requests}
+            <div className="p-3 rounded-lg bg-ember-bg border border-ember-border">
+              <span className="text-ember-textMuted block">Success / Failed</span>
+              <strong className="text-lg text-ember-text mt-0.5 block">
+                <span className="text-ember-success">{prune.summary.successful_requests}</span> /{" "}
+                <span className={prune.summary.failed_requests > 0 ? "text-ember-danger" : "text-ember-textSec"}>
+                  {prune.summary.failed_requests}
+                </span>
               </strong>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-slate-500 block">Avg Latency</span>
-              <strong className="text-base text-slate-900">{prune.summary.avg_latency_ms} ms</strong>
+            <div className="p-3 rounded-lg bg-ember-bg border border-ember-border">
+              <span className="text-ember-textMuted block">Avg Latency</span>
+              <strong className="text-lg text-ember-text mt-0.5 block">{prune.summary.avg_latency_ms} ms</strong>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-slate-500 block">Cache Hits / Tokens</span>
-              <strong className="text-base text-slate-900">
+            <div className="p-3 rounded-lg bg-ember-bg border border-ember-border">
+              <span className="text-ember-textMuted block">Cache Hits / Tokens</span>
+              <strong className="text-lg text-ember-accent mt-0.5 block">
                 {prune.summary.cache_hits} / {prune.summary.total_tokens}
               </strong>
             </div>
@@ -111,11 +114,11 @@ export function GovernancePage() {
       )}
 
       <Card className="overflow-x-auto">
-        <div className="px-4 py-3 border-b border-slate-200">
-          <h3 className="text-xs font-semibold uppercase text-slate-600">Recent Audit Events</h3>
+        <div className="px-4 py-3 border-b border-ember-border bg-ember-elevated">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ember-textSec">Recent Audit Events</h3>
         </div>
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+          <thead className="bg-ember-elevated/60 border-b border-ember-border text-ember-textSec uppercase">
             <tr>
               <th className="px-4 py-2.5">Action</th>
               <th className="px-4 py-2.5">Resource</th>
@@ -123,13 +126,19 @@ export function GovernancePage() {
               <th className="px-4 py-2.5">Timestamp</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ember-border">
             {audits.map((a) => (
-              <tr key={a.id}>
-                <td className="px-4 py-2.5 font-mono font-medium text-slate-900">{a.action}</td>
-                <td className="px-4 py-2.5 text-slate-600">{a.resource_type} ({a.resource_id.slice(0, 12)})</td>
-                <td className="px-4 py-2.5"><Badge tone={a.status === "success" ? "emerald" : "red"}>{a.status}</Badge></td>
-                <td className="px-4 py-2.5 text-slate-500">{new Date(a.created_at).toLocaleString()}</td>
+              <tr key={a.id} className="hover:bg-ember-hover/50">
+                <td className="px-4 py-2.5 font-mono font-medium text-ember-text">{a.action}</td>
+                <td className="px-4 py-2.5 text-ember-textSec">
+                  {a.resource_type} ({a.resource_id.slice(0, 12)})
+                </td>
+                <td className="px-4 py-2.5">
+                  <Badge tone={a.status === "success" ? "emerald" : "red"}>{a.status}</Badge>
+                </td>
+                <td className="px-4 py-2.5 text-ember-textMuted tabular-nums">
+                  {new Date(a.created_at).toLocaleString()}
+                </td>
               </tr>
             ))}
           </tbody>

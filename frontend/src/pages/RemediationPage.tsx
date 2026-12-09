@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, X as XIcon, Wand2 } from "lucide-react";
 import { apiFetch } from "../lib/api";
-import { Badge, Card, EmptyState, ErrorState, LoadingState } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, LoadingState, SectionHeader } from "../components/ui";
 
 interface Proposal {
   id: string;
@@ -74,22 +74,34 @@ export function RemediationPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Remediation Workspace</h2>
-        <p className="text-xs text-slate-500">Bounded LangGraph remediation proposals requiring explicit human review and approval.</p>
-      </div>
+      <SectionHeader
+        title="Remediation Workspace"
+        subtitle="Bounded LangGraph remediation proposals requiring explicit human review and approval."
+      />
 
       {error && <ErrorState message={error} onRetry={load} />}
 
       <Card className="p-4">
-        <form onSubmit={propose} className="space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Remediation Title (e.g. Upgrade runc 1.1.11)" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-            <input required value={finding} onChange={(e) => setFinding(e.target.value)} placeholder="Security Finding (e.g. Critical CISA KEV CVE-2024-21626)" className="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+        <form onSubmit={propose} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <Input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Remediation Title (e.g. Upgrade runc 1.1.11)"
+              className="text-xs"
+            />
+            <Input
+              required
+              value={finding}
+              onChange={(e) => setFinding(e.target.value)}
+              placeholder="Security Finding (e.g. Critical CISA KEV CVE-2024-21626)"
+              className="sm:col-span-2 text-xs"
+            />
           </div>
-          <button type="submit" disabled={creating} className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60">
+          <Button type="submit" disabled={creating}>
             <Wand2 className="w-3.5 h-3.5" /> {creating ? "Running LangGraph Agent..." : "Generate Remediation Proposal"}
-          </button>
+          </Button>
         </form>
       </Card>
 
@@ -102,28 +114,32 @@ export function RemediationPage() {
           {items.map((p) => (
             <Card key={p.id} className="p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">{p.title}</h3>
-                  <Badge tone={p.priority === "critical" ? "red" : p.priority === "high" ? "amber" : "slate"}>{p.priority}</Badge>
-                  <Badge tone={p.status === "approved" ? "emerald" : p.status === "rejected" ? "red" : "teal"}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-ember-text">{p.title}</h3>
+                  <Badge tone={p.priority === "critical" ? "red" : p.priority === "high" ? "amber" : "slate"}>
+                    {p.priority}
+                  </Badge>
+                  <Badge tone={p.status === "approved" ? "emerald" : p.status === "rejected" ? "red" : "orange"}>
                     {p.status.replace(/_/g, " ")}
                   </Badge>
                 </div>
-                <span className="text-xs text-slate-500">Owner: {p.responsible_role}</span>
+                <span className="text-xs text-ember-textMuted">Owner: {p.responsible_role}</span>
               </div>
-              <p className="text-xs text-slate-600"><strong>Finding:</strong> {p.finding}</p>
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap">
+              <p className="text-xs text-ember-textSec">
+                <strong className="text-ember-text">Finding:</strong> {p.finding}
+              </p>
+              <div className="p-3 rounded-lg bg-ember-bg border border-ember-border text-xs text-ember-text whitespace-pre-wrap leading-relaxed">
                 {p.proposed_action}
               </div>
-              <p className="text-xs text-slate-500">{p.rationale}</p>
+              <p className="text-xs text-ember-textMuted">{p.rationale}</p>
               {p.status === "pending_review" && (
                 <div className="flex gap-2 pt-1">
-                  <button type="button" onClick={() => void review(p.id, "approved")} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1">
+                  <Button type="button" variant="success" size="sm" onClick={() => void review(p.id, "approved")}>
                     <Check className="w-3.5 h-3.5" /> Approve
-                  </button>
-                  <button type="button" onClick={() => void review(p.id, "rejected")} className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium inline-flex items-center gap-1">
+                  </Button>
+                  <Button type="button" variant="danger" size="sm" onClick={() => void review(p.id, "rejected")}>
                     <XIcon className="w-3.5 h-3.5" /> Reject
-                  </button>
+                  </Button>
                 </div>
               )}
             </Card>

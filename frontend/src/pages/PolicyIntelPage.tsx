@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { GitCompare } from "lucide-react";
 import { apiFetch } from "../lib/api";
 import type { DocumentItem } from "../types";
-import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { Alert, Badge, Button, Card, ErrorState, LoadingState, SectionHeader, Select } from "../components/ui";
 
 interface PolicyDiffResult {
   comparison_id?: string;
@@ -63,38 +63,37 @@ export function PolicyIntelPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Policy Intelligence</h2>
-        <p className="text-xs text-slate-500">Deterministic policy version diff, conflict detection, and outdated reference audit.</p>
-      </div>
+      <SectionHeader
+        title="Policy Intelligence"
+        subtitle="Deterministic policy version diff, conflict detection, and outdated reference audit."
+      />
 
       {error && <ErrorState message={error} />}
 
       <Card className="p-4 flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-slate-700 mb-1">Baseline Document (A)</label>
-          <select value={docA} onChange={(e) => setDocA(e.target.value)} className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+          <label className="block text-xs font-medium text-ember-textSec mb-1.5">Baseline Document (A)</label>
+          <Select value={docA} onChange={(e) => setDocA(e.target.value)} className="w-full">
             {docs.map((d) => (
-              <option key={d.id} value={d.id}>{d.title} (v{d.current_version})</option>
+              <option key={d.id} value={d.id}>
+                {d.title} (v{d.current_version})
+              </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-slate-700 mb-1">Target Document (B)</label>
-          <select value={docB} onChange={(e) => setDocB(e.target.value)} className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+          <label className="block text-xs font-medium text-ember-textSec mb-1.5">Target Document (B)</label>
+          <Select value={docB} onChange={(e) => setDocB(e.target.value)} className="w-full">
             {docs.map((d) => (
-              <option key={d.id} value={d.id}>{d.title} (v{d.current_version})</option>
+              <option key={d.id} value={d.id}>
+                {d.title} (v{d.current_version})
+              </option>
             ))}
-          </select>
+          </Select>
         </div>
-        <button
-          type="button"
-          disabled={comparing || !docA || !docB}
-          onClick={() => void runCompare()}
-          className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
-        >
+        <Button type="button" disabled={comparing || !docA || !docB} onClick={() => void runCompare()}>
           <GitCompare className="w-3.5 h-3.5" /> {comparing ? "Comparing..." : "Compare Policies"}
-        </button>
+        </Button>
       </Card>
 
       {result && (
@@ -107,25 +106,43 @@ export function PolicyIntelPage() {
               {result.outdated_references.length} Outdated Refs
             </Badge>
           </div>
-          <p className="text-sm text-slate-800">{result.summary}</p>
+          <p className="text-sm text-ember-text leading-relaxed">{result.summary}</p>
 
           {result.outdated_references.length > 0 && (
-            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-              <p className="font-semibold">Outdated Security References:</p>
+            <Alert tone="warning">
+              <p className="font-semibold mb-1">Outdated Security References:</p>
               {result.outdated_references.map((o, idx) => (
-                <p key={idx}>&bull; <strong>{o.document}:</strong> {o.issue}</p>
+                <p key={idx}>
+                  &bull; <strong>{o.document}:</strong> {o.issue}
+                </p>
               ))}
-            </div>
+            </Alert>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-lg bg-red-50/50 border border-red-200 space-y-1">
-              <p className="font-semibold text-red-800">Removed Lines</p>
-              {result.removed_lines.length === 0 ? <p className="text-slate-500">None</p> : result.removed_lines.map((l, i) => <p key={i} className="text-red-700">- {l}</p>)}
+            <div className="p-3.5 rounded-lg bg-red-950/30 border border-red-500/30 space-y-1">
+              <p className="font-semibold text-ember-danger mb-1.5">Removed Lines</p>
+              {result.removed_lines.length === 0 ? (
+                <p className="text-ember-textMuted">None</p>
+              ) : (
+                result.removed_lines.map((l, i) => (
+                  <p key={i} className="text-red-300 font-mono text-[11px]">
+                    - {l}
+                  </p>
+                ))
+              )}
             </div>
-            <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-200 space-y-1">
-              <p className="font-semibold text-emerald-800">Added Lines</p>
-              {result.added_lines.length === 0 ? <p className="text-slate-500">None</p> : result.added_lines.map((l, i) => <p key={i} className="text-emerald-700">+ {l}</p>)}
+            <div className="p-3.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 space-y-1">
+              <p className="font-semibold text-ember-success mb-1.5">Added Lines</p>
+              {result.added_lines.length === 0 ? (
+                <p className="text-ember-textMuted">None</p>
+              ) : (
+                result.added_lines.map((l, i) => (
+                  <p key={i} className="text-emerald-300 font-mono text-[11px]">
+                    + {l}
+                  </p>
+                ))
+              )}
             </div>
           </div>
         </Card>

@@ -2,6 +2,9 @@
 
 **Security Intelligence. Verified Evidence. Accountable Decisions.**
 
+- **Hosted Frontend (Vercel):** https://frontend-three-alpha-85.vercel.app/
+- **Hosted Backend (Render):** https://sentinelrag-7fvf.onrender.com (`/health`, `/ready`)
+
 SentinelRAG is an enterprise AI-powered cyber resilience and compliance intelligence platform that transforms organisational security documents and curated public cybersecurity intelligence into evidence-backed answers, preliminary NIST CSF 2.0 gap assessments, deterministic vulnerability matches, policy diffs, and human-supervised remediation plans.
 
 > **Disclaimer:** SentinelRAG is an independent portfolio project (not affiliated with AgentsStack) and provides preliminary evidence-based assessments, not official cybersecurity compliance certification.

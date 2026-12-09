@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { ShieldCheck, Lock } from "lucide-react";
+import { Lock, ShieldCheck, FileSearch, Cpu } from "lucide-react";
 import { apiFetch, setStoredToken, setStoredWorkspace } from "../lib/api";
 import type { UserInfo, WorkspaceInfo } from "../types";
-import { Card } from "../components/ui";
+import { Alert, Button, Card, Input, SentinelLogo } from "../components/ui";
 
 interface AuthPageProps {
   onAuthenticated: (user: UserInfo, workspaces: WorkspaceInfo[]) => void;
@@ -48,23 +48,72 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-navy-900 text-teal-400 mb-3">
-            <ShieldCheck className="w-7 h-7" />
+    <div className="min-h-screen bg-ember-bg text-ember-text flex items-center justify-center p-4 md:p-8">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Branded Left Panel */}
+        <div className="lg:col-span-6 rounded-2xl bg-ember-sidebar border border-ember-border p-6 md:p-8 flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <SentinelLogo size={36} />
+              <div>
+                <h1 className="text-2xl font-bold text-ember-text tracking-tight">SentinelRAG</h1>
+                <p className="text-xs text-ember-accent font-medium">
+                  Security Intelligence. Verified Evidence. Accountable Decisions.
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-ember-textSec leading-relaxed pt-2">
+              Enterprise cyber resilience and NIST CSF 2.0 compliance intelligence powered by workspace-isolated
+              hybrid retrieval, deterministic CVE/KEV matching, and human-supervised remediation workflows.
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">SentinelRAG</h1>
-          <p className="text-xs text-slate-600 mt-1">Security Intelligence. Verified Evidence. Accountable Decisions.</p>
+
+          <div className="space-y-3">
+            {[
+              {
+                icon: ShieldCheck,
+                title: "Strict Workspace Isolation & RBAC",
+                desc: "Every retrieval, assessment, and audit record is enforced at the database query boundary.",
+              },
+              {
+                icon: FileSearch,
+                title: "Citation-Validated Hybrid RAG",
+                desc: "pgvector + BM25 + RRF with source inspection and explicit abstention when evidence is missing.",
+              },
+              {
+                icon: Cpu,
+                title: "Accountable Human-in-the-Loop AI",
+                desc: "LangGraph remediation proposals require explicit reviewer approval before action.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="p-3.5 rounded-xl bg-ember-surface border border-ember-border flex gap-3">
+                  <Icon className="w-4 h-4 text-ember-primary shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-semibold text-ember-text">{item.title}</p>
+                    <p className="text-xs text-ember-textSec mt-0.5">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-ember-textMuted">
+            Note: Free-tier backend services may take a few seconds on cold start.
+          </p>
         </div>
 
-        <Card className="p-6">
-          <div className="flex border-b border-slate-200 mb-5">
+        {/* Auth Form Panel */}
+        <Card className="lg:col-span-6 p-6 md:p-8 flex flex-col justify-center">
+          <div className="flex border-b border-ember-border mb-5">
             <button
               type="button"
               onClick={() => setMode("login")}
-              className={`flex-1 pb-2.5 text-sm font-medium border-b-2 ${
-                mode === "login" ? "border-teal-600 text-teal-700" : "border-transparent text-slate-500"
+              className={`flex-1 pb-2.5 text-sm font-medium border-b-2 transition-colors ${
+                mode === "login"
+                  ? "border-ember-primary text-ember-accent"
+                  : "border-transparent text-ember-textSec hover:text-ember-text"
               }`}
             >
               Sign In
@@ -72,8 +121,10 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             <button
               type="button"
               onClick={() => setMode("register")}
-              className={`flex-1 pb-2.5 text-sm font-medium border-b-2 ${
-                mode === "register" ? "border-teal-600 text-teal-700" : "border-transparent text-slate-500"
+              className={`flex-1 pb-2.5 text-sm font-medium border-b-2 transition-colors ${
+                mode === "register"
+                  ? "border-ember-primary text-ember-accent"
+                  : "border-transparent text-ember-textSec hover:text-ember-text"
               }`}
             >
               Create Workspace
@@ -81,8 +132,8 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700" role="alert">
-              {error}
+            <div className="mb-4" role="alert">
+              <Alert tone="danger">{error}</Alert>
             </div>
           )}
 
@@ -90,21 +141,25 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-                  <input
+                  <label htmlFor="full-name" className="block text-xs font-medium text-ember-textSec mb-1.5">
+                    Full Name
+                  </label>
+                  <Input
+                    id="full-name"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                     placeholder="Alex Rivera"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Workspace Name</label>
-                  <input
+                  <label htmlFor="ws-name" className="block text-xs font-medium text-ember-textSec mb-1.5">
+                    Workspace Name
+                  </label>
+                  <Input
+                    id="ws-name"
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                     placeholder="Acme Security Ops"
                   />
                 </div>
@@ -112,45 +167,43 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             )}
 
             <div>
-              <label htmlFor="email" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="email" className="block text-xs font-medium text-ember-textSec mb-1.5">
                 Email Address
               </label>
-              <input
+              <Input
                 id="email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="password" className="block text-xs font-medium text-ember-textSec mb-1.5">
                 Password
               </label>
-              <input
+              <Input
                 id="password"
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium rounded-lg flex items-center justify-center gap-2 disabled:opacity-60"
-            >
+            <Button type="submit" disabled={loading} className="w-full py-2.5 text-sm">
               <Lock className="w-4 h-4" />
-              {loading ? "Authenticating..." : mode === "login" ? "Sign In to Workspace" : "Register & Create Workspace"}
-            </button>
+              {loading
+                ? "Authenticating (waking server if idle)..."
+                : mode === "login"
+                ? "Sign In to Workspace"
+                : "Register & Create Workspace"}
+            </Button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-2">
+          <div className="mt-6 pt-5 border-t border-ember-border">
+            <p className="text-[11px] font-semibold text-ember-textMuted uppercase tracking-wider mb-2.5">
               Synthetic Demo Accounts (ApexCloud FinTech)
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -164,10 +217,10 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
                   key={demoEmail}
                   type="button"
                   onClick={() => fillDemo(demoEmail)}
-                  className="text-left px-2.5 py-1.5 rounded-md border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 text-xs text-slate-700"
+                  className="text-left px-3 py-2 rounded-lg bg-ember-bg border border-ember-border hover:border-ember-primary hover:bg-ember-elevated text-xs transition-colors"
                 >
-                  <span className="font-medium">{label}</span>
-                  <span className="block text-[10px] text-slate-500 truncate">{demoEmail}</span>
+                  <span className="font-semibold text-ember-text">{label}</span>
+                  <span className="block text-[11px] text-ember-textMuted truncate">{demoEmail}</span>
                 </button>
               ))}
             </div>

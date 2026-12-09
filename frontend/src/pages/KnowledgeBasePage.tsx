@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Upload, Trash2, Search, Eye, X } from "lucide-react";
+import { Upload, Trash2, Search, Eye } from "lucide-react";
 import { apiFetch } from "../lib/api";
 import type { DocumentItem } from "../types";
-import { Badge, Card, EmptyState, ErrorState, LoadingState } from "../components/ui";
+import { Badge, Card, EmptyState, ErrorState, Input, LoadingState, Modal, SectionHeader, Select } from "../components/ui";
 
 export function KnowledgeBasePage() {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -75,40 +75,35 @@ export function KnowledgeBasePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Knowledge Base</h2>
-          <p className="text-xs text-slate-500">Upload PDF, DOCX, TXT, MD, CSV, or JSON security documents.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={docType}
-            onChange={(e) => setDocType(e.target.value)}
-            aria-label="Document type"
-            className="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg"
-          >
-            <option value="policy">Policy</option>
-            <option value="standard">Standard</option>
-            <option value="audit">Audit Evidence</option>
-            <option value="advisory">Advisory</option>
-          </select>
-          <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium">
-            <Upload className="w-3.5 h-3.5" />
-            {uploading ? "Indexing..." : "Upload Document"}
-            <input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" onChange={handleUpload} className="hidden" />
-          </label>
-        </div>
-      </div>
+      <SectionHeader
+        title="Knowledge Base"
+        subtitle="Upload PDF, DOCX, TXT, MD, CSV, or JSON security documents."
+        actions={
+          <>
+            <Select value={docType} onChange={(e) => setDocType(e.target.value)} aria-label="Document type">
+              <option value="policy">Policy</option>
+              <option value="standard">Standard</option>
+              <option value="audit">Audit Evidence</option>
+              <option value="advisory">Advisory</option>
+            </Select>
+            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-ember-primary hover:bg-ember-primaryHover text-[#0B0D10] text-xs font-semibold transition-colors">
+              <Upload className="w-3.5 h-3.5" />
+              {uploading ? "Indexing..." : "Upload Document"}
+              <input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" onChange={handleUpload} className="hidden" />
+            </label>
+          </>
+        }
+      />
 
       {error && <ErrorState message={error} onRetry={load} />}
 
       <div className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        <input
+        <Search className="w-4 h-4 text-ember-textMuted absolute left-3 top-2.5" />
+        <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter documents by title..."
-          className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+          className="pl-9 bg-ember-surface"
         />
       </div>
 
@@ -119,7 +114,7 @@ export function KnowledgeBasePage() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+            <thead className="bg-ember-elevated border-b border-ember-border text-ember-textSec uppercase">
               <tr>
                 <th className="px-4 py-3">Title</th>
                 <th className="px-4 py-3">Type</th>
@@ -129,26 +124,26 @@ export function KnowledgeBasePage() {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ember-border">
               {filtered.map((doc) => (
-                <tr key={doc.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{doc.title}</td>
+                <tr key={doc.id} className="hover:bg-ember-hover/60 transition-colors">
+                  <td className="px-4 py-3 font-medium text-ember-text">{doc.title}</td>
                   <td className="px-4 py-3"><Badge tone="slate">{doc.doc_type}</Badge></td>
-                  <td className="px-4 py-3">v{doc.current_version}</td>
-                  <td className="px-4 py-3">{doc.chunk_count}</td>
-                  <td className="px-4 py-3"><Badge tone="teal">{doc.status}</Badge></td>
-                  <td className="px-4 py-3 text-right space-x-2">
+                  <td className="px-4 py-3 tabular-nums text-ember-textSec">v{doc.current_version}</td>
+                  <td className="px-4 py-3 tabular-nums text-ember-textSec">{doc.chunk_count}</td>
+                  <td className="px-4 py-3"><Badge tone="emerald">{doc.status}</Badge></td>
+                  <td className="px-4 py-3 text-right space-x-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => void inspectChunks(doc)}
-                      className="inline-flex items-center gap-1 text-teal-700 hover:underline"
+                      className="inline-flex items-center gap-1 text-ember-accent hover:underline"
                     >
                       <Eye className="w-3.5 h-3.5" /> Chunks
                     </button>
                     <button
                       type="button"
                       onClick={() => void removeDoc(doc)}
-                      className="inline-flex items-center gap-1 text-red-600 hover:underline"
+                      className="inline-flex items-center gap-1 text-ember-danger hover:underline"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>
@@ -161,24 +156,20 @@ export function KnowledgeBasePage() {
       )}
 
       {chunksModal && (
-        <div className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true">
-          <Card className="w-full max-w-2xl p-5 space-y-3 max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Parent Chunks: {chunksModal.title}</h3>
-              <button type="button" onClick={() => setChunksModal(null)} aria-label="Close chunks modal">
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-            <div className="space-y-2 overflow-y-auto">
-              {chunksModal.chunks.map((c) => (
-                <div key={c.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                  <p className="font-semibold text-teal-700 mb-1">{c.heading || "Section"}</p>
-                  <p className="text-slate-700 whitespace-pre-wrap">{c.content}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
+        <Modal
+          title={`Parent Chunks: ${chunksModal.title}`}
+          onClose={() => setChunksModal(null)}
+          closeLabel="Close chunks modal"
+        >
+          <div className="space-y-2.5">
+            {chunksModal.chunks.map((c) => (
+              <div key={c.id} className="p-3 rounded-lg bg-ember-bg border border-ember-border text-xs">
+                <p className="font-semibold text-ember-accent mb-1">{c.heading || "Section"}</p>
+                <p className="text-ember-textSec whitespace-pre-wrap leading-relaxed">{c.content}</p>
+              </div>
+            ))}
+          </div>
+        </Modal>
       )}
     </div>
   );

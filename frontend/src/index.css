@@ -2,9 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --background: #0B0D10;
+  --sidebar: #101318;
+  --surface: #14171C;
+  --surface-elevated: #1C2027;
+  --surface-hover: #242932;
+  --border: #2B303A;
+
+  --primary: #FF6B00;
+  --primary-hover: #FF8533;
+  --primary-accent: #FF9D45;
+  --primary-muted: #3A2419;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #A1AAB8;
+  --text-muted: #84909F;
+
+  --success: #34D399;
+  --warning: #FBBF24;
+  --danger: #F87171;
+  --info: #60A5FA;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer base {
+  html,
   body {
-    @apply bg-slate-50 text-slate-900;
+    background-color: var(--background);
+    color: var(--text-primary);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--primary-hover);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ember-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: ember-fade-in 180ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

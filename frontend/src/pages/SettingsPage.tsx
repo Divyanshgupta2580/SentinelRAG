@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
-import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { Alert, Badge, Button, Card, ErrorState, LoadingState, SectionHeader, Select } from "../components/ui";
 
 interface SettingsData {
   workspace_name: string;
@@ -9,10 +9,13 @@ interface SettingsData {
   providers: {
     prune_configured: boolean;
     prune_model: string;
+    generation_type?: string;
     embedding_provider: string;
     embedding_model: string;
+    embedding_type?: string;
     reranker_provider: string;
     reranker_model: string;
+    reranker_type?: string;
   };
 }
 
@@ -63,44 +66,67 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-4 max-w-2xl">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Workspace Settings</h2>
-        <p className="text-xs text-slate-500">Manage authorised workspace preferences and inspect provider status (secrets are never exposed).</p>
-      </div>
+      <SectionHeader
+        title="Workspace Settings"
+        subtitle="Manage authorised workspace preferences and inspect provider status (secrets are never exposed)."
+      />
 
       {error && <ErrorState message={error} />}
-      {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{msg}</div>}
+      {msg && <Alert tone="success">{msg}</Alert>}
 
       <Card className="p-5 space-y-4">
         <div>
-          <p className="text-xs text-slate-500">Active Workspace</p>
-          <p className="text-sm font-bold text-slate-900">{data.workspace_name} ({data.workspace_slug})</p>
+          <p className="text-xs text-ember-textMuted">Active Workspace</p>
+          <p className="text-sm font-bold text-ember-text mt-0.5">
+            {data.workspace_name} ({data.workspace_slug})
+          </p>
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Default RAG Pipeline Mode</label>
-          <select value={mode} onChange={(e) => setMode(e.target.value as "baseline" | "advanced")} className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+          <label htmlFor="default-rag-mode" className="block text-xs font-medium text-ember-textSec mb-1.5">
+            Default RAG Pipeline Mode
+          </label>
+          <Select
+            id="default-rag-mode"
+            value={mode}
+            onChange={(e) => setMode(e.target.value as "baseline" | "advanced")}
+          >
             <option value="advanced">Advanced Hybrid + RRF + Rerank</option>
             <option value="baseline">Baseline Dense Vector</option>
-          </select>
+          </Select>
         </div>
-        <button type="button" disabled={saving} onClick={() => void save()} className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium disabled:opacity-60">
+        <Button type="button" disabled={saving} onClick={() => void save()}>
           {saving ? "Saving..." : "Save Preferences"}
-        </button>
+        </Button>
       </Card>
 
-      <Card className="p-5 space-y-2.5 text-xs">
-        <h3 className="text-sm font-semibold text-slate-900">Provider Configuration</h3>
-        <div className="flex justify-between py-1 border-b border-slate-100">
-          <span className="text-slate-600">Primary LLM (PRUNE)</span>
-          <Badge tone={data.providers.prune_configured ? "teal" : "amber"}>{data.providers.prune_model}</Badge>
+      <Card className="p-5 space-y-3 text-xs">
+        <h3 className="text-sm font-semibold text-ember-text">Provider Configuration &amp; Capabilities</h3>
+        <div className="flex flex-wrap justify-between items-center gap-2 py-2 border-b border-ember-border">
+          <span className="text-ember-textSec">Primary LLM (PRUNE)</span>
+          <div className="flex items-center gap-2">
+            <Badge tone={data.providers.prune_configured ? "emerald" : "amber"}>
+              {data.providers.generation_type || (data.providers.prune_configured ? "live_prune_llm" : "local_dev")}
+            </Badge>
+            <span className="font-mono text-ember-text">{data.providers.prune_model}</span>
+          </div>
         </div>
-        <div className="flex justify-between py-1 border-b border-slate-100">
-          <span className="text-slate-600">Embedding Provider</span>
-          <span className="font-mono text-slate-800">{data.providers.embedding_provider} ({data.providers.embedding_model})</span>
+        <div className="flex flex-wrap justify-between items-center gap-2 py-2 border-b border-ember-border">
+          <span className="text-ember-textSec">Embedding Provider</span>
+          <div className="flex items-center gap-2">
+            <Badge tone={data.providers.embedding_provider === "local_dev" ? "info" : "emerald"}>
+              {data.providers.embedding_type || data.providers.embedding_provider}
+            </Badge>
+            <span className="font-mono text-ember-text">{data.providers.embedding_model}</span>
+          </div>
         </div>
-        <div className="flex justify-between py-1">
-          <span className="text-slate-600">Reranker Provider</span>
-          <span className="font-mono text-slate-800">{data.providers.reranker_provider} ({data.providers.reranker_model})</span>
+        <div className="flex flex-wrap justify-between items-center gap-2 py-2">
+          <span className="text-ember-textSec">Reranker Provider</span>
+          <div className="flex items-center gap-2">
+            <Badge tone={data.providers.reranker_provider === "local_dev" ? "info" : "emerald"}>
+              {data.providers.reranker_type || data.providers.reranker_provider}
+            </Badge>
+            <span className="font-mono text-ember-text">{data.providers.reranker_model}</span>
+          </div>
         </div>
       </Card>
     </div>
