@@ -5,10 +5,11 @@
   - Container Cold Startup (`/ready` after migrations + seed): **`16,469 ms`**
   - Container Memory After Auth + Advanced RAG Query: **`112.3 MiB / 512 MiB` (`21.93%`)**
   - OOM Status: **`OOMKilled=false`**
-- **Measured Local Envelope (`scripts/verify_render_envelope.py`):**
-  - App Startup + Migrations + Seed: `81.4 ms`
-  - Document Ingestion (`.md`): `17.2 ms`
-  - 5 Concurrent Advanced RAG Queries: all `200 OK` (`1064 ms`–`4906 ms` under thread contention)
-  - DB Connection Pool: `4` active connections (`max_size=5`)
-  - Peak Process RSS: `152.11 MB`
+- **Neon Remote DB Latency Optimisation (`us-east-2` TLS, `use_llm=False`, 5-run probe + 100-Q eval):**
+  - **Root Cause:** Sequential `get_conn()` round-trips (`dense_search` ~907ms + `bm25_search` ~752ms + synchronous `audit_insert` ~815ms).
+  - **Optimisation:** Combined `dense` + `bm25` into a single `UNION ALL` SQL round-trip (`_hybrid_search`) and moved `_audit_retrieval` to a non-blocking daemon thread.
+  - **Before -> After (5-run probe):**
+    - Baseline RAG: `1,636.2 ms` (`p50: 1,586.2`, `p95: 1,844.6`) -> **`769.8 ms`** (`p50: 762.7`, `p95: 821.4`) (**-53%**)
+    - Advanced RAG: `2,547.9 ms` (`p50: 2,522.9`, `p95: 2,882.8`) -> **`937.6 ms`** (`p50: 819.4`, `p95: 1,228.9`) (**-63%**)
+  - **Full 100-Q Advanced Neon Benchmark:** `3,235.17 ms` -> **`1,341.54 ms`** (**-58.5%**) with identical `Recall@5: 1.0000` and `MRR: 0.8826`.
 - **Production Image Footprint:** Zero PyTorch, Transformers, Ollama, Redis, or Celery dependencies.

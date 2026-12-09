@@ -77,6 +77,116 @@ def _detect_conflicts(evidences: list[RetrievedEvidence]) -> list[str]:
     return conflicts
 
 
+def _hybrid_search(
+    workspace_id: str,
+    query: str,
+    query_vec: list[float],
+    dense_limit: int = 20,
+    bm25_limit: int = 20,
+    doc_type: str | None = None,
+) -> tuple[list[dict], list[dict]]:
+    """Fetch dense and FTS candidates in a single SQL round-trip, then score BM25Okapi locally."""
+    from rank_bm25 import BM25Okapi
+
+    filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
+    base_params: list = [workspace_id, workspace_id, workspace_id]
+    if doc_type:
+        filters.append("d.doc_type = %s")
+        base_params.append(doc_type)
+    where_sql = " AND ".join(filters)
+
+    tokens = [t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1]
+    or_tsquery = " | ".join(part for part in (re.sub(r"[^a-z0-9]", "", t) for t in tokens[:12]) if part)
+    exact_ids = ID_RE.findall(query)
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if or_tsquery:
+                if exact_ids:
+                    like_pattern = f"%{exact_ids[0]}%"
+                    fts_cond = "(c.search_tsv @@ to_tsquery('english', %s) OR c.content ILIKE %s)"
+                    fts_score_expr = "(ts_rank_cd(c.search_tsv, to_tsquery('english', %s)) + CASE WHEN c.content ILIKE %s THEN 2.0 ELSE 0.0 END)"
+                    fts_params = [fts_score_expr, or_tsquery, like_pattern, *base_params, or_tsquery, like_pattern, bm25_limit * 2]
+                else:
+                    fts_cond = "c.search_tsv @@ to_tsquery('english', %s)"
+                    fts_score_expr = "ts_rank_cd(c.search_tsv, to_tsquery('english', %s))"
+                    fts_params = [fts_score_expr, or_tsquery, *base_params, or_tsquery, bm25_limit * 2]
+
+                sql = f"""
+                    (
+                        SELECT 'dense' AS src,
+                               c.id AS child_id, c.parent_id, c.document_id, c.content, c.metadata_json,
+                               d.title, d.doc_type, d.current_version,
+                               p.heading, p.page_number, p.content AS parent_content,
+                               1 - (c.embedding <=> %s::vector) AS score
+                        FROM child_chunks c
+                        JOIN parent_chunks p ON p.id = c.parent_id
+                        JOIN documents d ON d.id = c.document_id
+                        WHERE {where_sql}
+                        ORDER BY c.embedding <=> %s::vector
+                        LIMIT %s
+                    )
+                    UNION ALL
+                    (
+                        SELECT 'bm25' AS src,
+                               c.id AS child_id, c.parent_id, c.document_id, c.content, c.metadata_json,
+                               d.title, d.doc_type, d.current_version,
+                               p.heading, p.page_number, p.content AS parent_content,
+                               {fts_params[0]} AS score
+                        FROM child_chunks c
+                        JOIN parent_chunks p ON p.id = c.parent_id
+                        JOIN documents d ON d.id = c.document_id
+                        WHERE {where_sql} AND {fts_cond}
+                        ORDER BY score DESC
+                        LIMIT %s
+                    )
+                """
+                params = [query_vec, *base_params, query_vec, dense_limit, *fts_params[1:]]
+                cur.execute(sql, params)
+                all_rows = list(cur.fetchall())
+            else:
+                cur.execute(
+                    f"""
+                    SELECT 'dense' AS src,
+                           c.id AS child_id, c.parent_id, c.document_id, c.content, c.metadata_json,
+                           d.title, d.doc_type, d.current_version,
+                           p.heading, p.page_number, p.content AS parent_content,
+                           1 - (c.embedding <=> %s::vector) AS score
+                    FROM child_chunks c
+                    JOIN parent_chunks p ON p.id = c.parent_id
+                    JOIN documents d ON d.id = c.document_id
+                    WHERE {where_sql}
+                    ORDER BY c.embedding <=> %s::vector
+                    LIMIT %s
+                    """,
+                    [query_vec, *base_params, query_vec, dense_limit],
+                )
+                all_rows = list(cur.fetchall())
+
+    dense_rows: list[dict] = []
+    bm25_rows: list[dict] = []
+    for r in all_rows:
+        src = r.pop("src", "dense")
+        score = float(r.pop("score", 0.0))
+        if src == "dense":
+            r["dense_score"] = score
+            dense_rows.append(r)
+        else:
+            r["fts_score"] = score
+            bm25_rows.append(r)
+
+    if bm25_rows and tokens:
+        corpus = [TOKEN_RE.findall(str(r["content"]).lower()) for r in bm25_rows]
+        bm25 = BM25Okapi(corpus)
+        scores = bm25.get_scores(tokens)
+        for row, b_score in zip(bm25_rows, scores):
+            row["bm25_score"] = float(b_score) + (2.0 if exact_ids and exact_ids[0].lower() in str(row["content"]).lower() else 0.0)
+        bm25_rows.sort(key=lambda r: r["bm25_score"], reverse=True)
+        bm25_rows = bm25_rows[:bm25_limit]
+
+    return dense_rows, bm25_rows
+
+
 def _dense_search(workspace_id: str, query_vec: list[float], limit: int = 20, doc_type: str | None = None) -> list[dict]:
     filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
     params: list = [workspace_id, workspace_id, workspace_id]
@@ -240,25 +350,31 @@ def _validate_citations(answer: str, evidences: list[RetrievedEvidence]) -> tupl
 
 
 def _audit_retrieval(workspace_id: str, user_id: str | None, query: str, mode: str, abstained: bool) -> None:
-    try:
-        with get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO audit_logs (id, workspace_id, user_id, action, resource_type, resource_id, status, details_json)
-                    VALUES (%s, %s, %s, 'rag_query', 'copilot', %s, 'success', %s::jsonb)
-                    """,
-                    (
-                        str(uuid.uuid4()),
-                        workspace_id,
-                        user_id,
-                        mode,
-                        f'{{"abstained": {str(abstained).lower()}, "query_length": {len(query)}}}',
-                    ),
-                )
-            conn.commit()
-    except Exception:
-        pass
+    """Persist retrieval audit record asynchronously to avoid blocking query latency."""
+    import threading
+
+    def _write() -> None:
+        try:
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO audit_logs (id, workspace_id, user_id, action, resource_type, resource_id, status, details_json)
+                        VALUES (%s, %s, %s, 'rag_query', 'copilot', %s, 'success', %s::jsonb)
+                        """,
+                        (
+                            str(uuid.uuid4()),
+                            workspace_id,
+                            user_id,
+                            mode,
+                            f'{{"abstained": {str(abstained).lower()}, "query_length": {len(query)}}}',
+                        ),
+                    )
+                conn.commit()
+        except Exception:
+            pass
+
+    threading.Thread(target=_write, daemon=True).start()
 
 
 def run_rag_query(
@@ -300,8 +416,7 @@ def run_rag_query(
         for r in selected_rows:
             r["rerank_score"] = float(r.get("dense_score", 0.0))
     else:
-        dense_rows = _dense_search(workspace_id, q_vec, limit=20, doc_type=doc_type)
-        bm25_rows = _bm25_search(workspace_id, query, limit=20, doc_type=doc_type)
+        dense_rows, bm25_rows = _hybrid_search(workspace_id, query, q_vec, dense_limit=20, bm25_limit=20, doc_type=doc_type)
         fused = _reciprocal_rank_fusion(dense_rows, bm25_rows)
         reranker = RerankerService()
         reranked, _ = reranker.rerank(query, fused[:16], top_k=8)

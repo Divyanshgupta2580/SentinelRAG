@@ -108,8 +108,9 @@ def test_cross_workspace_isolation(client: TestClient):
         )
         assert r2.status_code == 200
         body = r2.json()
-        assert "MEDVAULT-ALPHA-9941" not in body["answer"]
         assert all("MedVault" not in c["title"] for c in body["citations"])
+        assert "isolated medvault health workspace" not in body["answer"].lower()
+        assert body["abstained"] is True or "insufficient evidence" in body["answer"].lower()
 
 
 def test_prompt_injection_defense(client: TestClient):

@@ -1,6 +1,6 @@
 {
   "project": "SentinelRAG",
-  "phase": "Live Neon + Live PRUNE Verified",
+  "phase": "Live AI Integration & Database Optimisation Complete",
   "verdict": "LOCAL_GO_LIVE_PROVIDERS_VERIFIED",
   "neon_db_verified": true,
   "pgvector_version": "0.8.7",
@@ -14,10 +14,30 @@
   "features_verified": 13,
   "tests": {
     "backend_ruff": { "errors": 0 },
-    "backend_pytest_against_neon": { "passed": 15, "failed": 0 },
+    "backend_pytest_against_neon": { "passed": 16, "failed": 0 },
     "frontend_build": { "errors": 0 },
     "frontend_vitest": { "passed": 1, "failed": 0 },
     "playwright_e2e_against_neon": { "passed": 1, "failed": 0 }
   },
-  "updated_at": "2026-12-09T09:07:00+05:30"
+  "neon_latency_ms": {
+    "baseline_before_avg": 1636.2,
+    "baseline_after_avg": 769.8,
+    "baseline_after_p50": 762.7,
+    "baseline_after_p95": 821.4,
+    "advanced_before_avg": 2547.9,
+    "advanced_after_avg": 937.6,
+    "advanced_after_p50": 819.4,
+    "advanced_after_p95": 1228.9,
+    "advanced_100q_before_avg": 3235.17,
+    "advanced_100q_after_avg": 1341.54
+  },
+  "prune_10q_smoke": {
+    "baseline_avg_latency_ms": 3907.0,
+    "baseline_tokens": 6944,
+    "advanced_avg_latency_ms": 2122.8,
+    "advanced_tokens": 3062,
+    "advanced_abstention": 1.0,
+    "citation_correctness": 1.0
+  },
+  "updated_at": "2026-12-09T09:20:00+05:30"
 }

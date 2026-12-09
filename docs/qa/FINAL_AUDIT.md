@@ -1,20 +1,20 @@
 # SentinelRAG — Independent Master Audit Report
 
 **Audit Date:** 2026-12-09  
-**Final Verdict:** `BLOCKED_EXTERNAL` (Neon PostgreSQL + `pgvector 0.8.7` live-verified; live PRUNE LLM blocked by `401 key_revoked`; remote neural embeddings/reranking unconfigured)
+**Final Verdict:** `LOCAL_GO_LIVE_PROVIDERS_VERIFIED` (Live Neon PostgreSQL + `pgvector 0.8.7` AND Live PRUNE `gemini-3.5-flash-lite` verified; Cloudflare Workers AI neural embeddings/reranking remain optional/unconfigured, using `local_dev` fallback)
 
 ## 1. Live Provider & Database Verification
-- **Neon PostgreSQL (`us-east-2`):** **VERIFIED LIVE** (`pgvector 0.8.7`, migrations applied, demo workspace & curated CVE/KEV data seeded).
-- **PRUNE LLM API (`https://api.withprune.com/v1/chat/completions`, `gemini/gemini-3.5-flash-lite`):** **BLOCKED_EXTERNAL** — returned `401 authentication_error (key_revoked)` (`1300 ms`). Not retried after initial `401`.
-- **Cloudflare Workers AI (Embeddings / Reranking):** Not configured (`local_dev` deterministic 384-d embeddings & lexical cross-score reranker active).
+- **Neon PostgreSQL (`us-east-2`, `pgvector 0.8.7`):** **VERIFIED LIVE** (migrations, seeding, 100-Q evals, and full Pytest/E2E passed).
+- **PRUNE LLM API (`https://api.withprune.com/v1/chat/completions`, `gemini-3.5-flash-lite`):** **VERIFIED LIVE** (`PRUNE_LIVE_OK` at `1,668 ms`; live RAG Copilot query answered with `cache_hit: True`, `tokens_saved: 696`, `citations_valid: True`).
+- **Cloudflare Workers AI:** Not configured (`local_dev` deterministic 384-d embeddings & lexical cross-score reranker active; remote contracts unit-tested).
 
-## 2. Test & Benchmark Evidence (Against Live Neon DB)
+## 2. Regression & Benchmark Evidence
 - **Backend Lint (`ruff check .`):** 0 errors
-- **Backend Pytest (`pytest -v`):** **15/15 PASSED** (`160.30s` against live Neon)
+- **Backend Pytest (`pytest -v`):** **16/16 PASSED** (4 provider tests + 7 RAG/module tests + 5 security/isolation tests)
 - **Frontend Build (`tsc -b && vite build`):** 0 errors (`61.54 kB` gzipped JS)
 - **Frontend Vitest (`vitest run`):** **1/1 PASSED**
-- **Playwright E2E (`playwright test`):** **1/1 PASSED** (`2.9s` across all 11 screens against live Neon backend)
-- **Neon 100-Q RAG Evaluation:**
-  - Baseline: `Recall@5: 0.9857`, `Precision@5: 0.4971`, `MRR: 0.8040`, `nDCG@5: 0.8284`, `Abstention: 0.3333`, `Unsupported Claims: 0.2571`, `Cross-Workspace Isolation: 1.0000`, `avg_latency_ms: 1848.44`
-  - Advanced: `Recall@5: 1.0000`, `Precision@5: 0.5543`, `MRR: 0.8826`, `nDCG@5: 0.8897`, `Abstention: 0.8333`, `Unsupported Claims: 0.1429`, `Cross-Workspace Isolation: 1.0000`, `avg_latency_ms: 3235.17`
-- **CI Container Verification (Run `48139111898`):** `512 MiB` / `0.1 CPU`, `112.3 MiB` peak, startup `16,469 ms`, `OOMKilled=false`.
+- **Playwright E2E (`playwright test`):** **1/1 PASSED** (`2.7s` across all 11 screens against live Neon + live PRUNE)
+- **Live PRUNE 10-Q Smoke Benchmark:**
+  - Baseline: `faithfulness: 0.8571`, `abstention: 0.3333`, `citation_correctness: 1.0000`, `avg_latency_ms: 3907.0`, `total_tokens: 6944`
+  - Advanced: `faithfulness: 0.5714`, `abstention: 1.0000`, `citation_correctness: 1.0000`, `avg_latency_ms: 2122.8`, `total_tokens: 3062` (**56% fewer tokens, 100% abstention**)
+- **Optimized Neon 100-Q Advanced Benchmark:** `Recall@5: 1.0000`, `Precision@5: 0.5543`, `MRR: 0.8826`, `nDCG@5: 0.8897`, `Abstention: 0.8333`, `Cross-Workspace Isolation: 1.0000`, `avg_latency_ms: 1341.54`.

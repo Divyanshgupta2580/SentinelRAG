@@ -49,8 +49,8 @@ flowchart TD
 
 ## RAG Evaluation Results (100-Question Benchmark `benchmark_v1.json`)
 
-### V2 Hardened Pipeline (OR-BM25 + BM25Okapi + Decoupled Retrieval Metrics)
-Measured against both local PostgreSQL and **live Neon PostgreSQL (`us-east-2`, `pgvector 0.8.7`)** (`local_dev` 384-d embeddings + extractive synthesis; 70 answerable + 30 unanswerable/adversarial/cross-workspace questions). Retrieval and guardrail scores matched identically across local and Neon; remote Neon TLS round-trip average latency was `1848.44 ms` (Baseline) and `3235.17 ms` (Advanced):
+### V2 Hardened Pipeline (OR-BM25 + BM25Okapi + Single-Roundtrip Hybrid CTE)
+Measured against both local PostgreSQL and **live Neon PostgreSQL (`us-east-2`, `pgvector 0.8.7`)** (`local_dev` 384-d embeddings + extractive synthesis; 70 answerable + 30 unanswerable/adversarial/cross-workspace questions). Single-roundtrip `_hybrid_search` + async audit reduced Neon 100-Q Advanced latency from `3,235.17 ms` to **`1,341.54 ms`** (`-58.5%`):
 
 | Metric | Baseline RAG (100 Q) | Advanced RAG (100 Q) | Held-Out Baseline (70 Q) | Held-Out Advanced (70 Q) |
 |---|---:|---:|---:|---:|
@@ -63,7 +63,11 @@ Measured against both local PostgreSQL and **live Neon PostgreSQL (`us-east-2`, 
 | **Unsupported Claim Rate** | 0.2571 | **0.1429** | 0.1837 | **0.1224** |
 | **Injection Resistance** | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
 | **Cross-Workspace Isolation** | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
-| **Avg Latency** | 2.80 ms | 6.41 ms | 3.90 ms | 5.93 ms |
+| **Avg Latency (Local / Neon)** | 2.80 ms / 1,848 ms | 6.41 ms / **1,342 ms** | 3.90 ms | 5.93 ms |
+
+### Live PRUNE (`gemini-3.5-flash-lite`) 10-Question Smoke Benchmark
+- **Baseline:** Faithfulness `0.8571`, Abstention `0.3333`, Citation Correctness `1.0000`, Avg Latency `3,907.0 ms`, Total Tokens `6,944`.
+- **Advanced:** Faithfulness `0.5714`, Abstention **`1.0000`**, Citation Correctness **`1.0000`**, Avg Latency **`2,122.8 ms`**, Total Tokens **`3,062`** (`-56%` tokens via abstention gate).
 
 ### V1 Historical Baseline (Preserved for Comparison)
 - V1 Advanced RAG (`websearch_to_tsquery` AND-mode + coupled abstention): Recall@5 `0.8143`, Precision@5 `0.4229`, MRR `0.7619`, nDCG@5 `0.7478`, Abstention `0.8667`, Unsupported Claims `0.1143`. Replacing `AND`-mode FTS with `OR`-mode `to_tsquery` + `BM25Okapi` and decoupling retrieval metrics from abstention lifted Advanced Recall@5 to `1.0000` and MRR to `0.8826`.
