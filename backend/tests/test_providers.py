@@ -6,6 +6,27 @@ from app.services.embeddings import EmbeddingService, RerankerService
 from app.services.prune_client import PRUNEClient
 
 
+def test_prune_gemini_native_response_format():
+    client = PRUNEClient()
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "responseId": "resp-gem-1",
+        "modelVersion": "gemini-3.5-flash-lite",
+        "candidates": [{"content": {"parts": [{"text": "PRUNE_LIVE_OK"}]}}],
+        "usageMetadata": {"promptTokenCount": 42, "candidatesTokenCount": 6, "totalTokenCount": 48},
+        "prune_metadata": {"cache_hit": True, "tokens_saved": 30},
+    }
+    with patch.object(client.settings, "prune_api_key", "test-key"), patch("httpx.Client.post", return_value=mock_resp):
+        res = client.chat_completion([{"role": "user", "content": "hi"}], record_telemetry=False)
+    assert res.provider_mode == "prune"
+    assert res.content == "PRUNE_LIVE_OK"
+    assert res.model == "gemini-3.5-flash-lite"
+    assert res.prompt_tokens == 42
+    assert res.total_tokens == 48
+    assert res.cache_hit is True
+
+
 def test_prune_401_does_not_retry():
     client = PRUNEClient()
     mock_resp = MagicMock()

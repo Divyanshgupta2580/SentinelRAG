@@ -162,25 +162,35 @@ class PRUNEClient:
                     break
 
                 data = resp.json()
-                choices = data.get("choices") or []
                 content = ""
+                choices = data.get("choices") or []
                 if choices and isinstance(choices[0], dict):
                     msg = choices[0].get("message") or {}
                     content = str(msg.get("content") or "").strip()
+                elif data.get("candidates"):
+                    candidates = data.get("candidates") or []
+                    if candidates and isinstance(candidates[0], dict):
+                        parts = (candidates[0].get("content") or {}).get("parts") or []
+                        content = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict)).strip()
 
                 usage = data.get("usage") or {}
+                usage_meta = data.get("usageMetadata") or {}
+                prompt_tokens = usage.get("prompt_tokens") if usage else usage_meta.get("promptTokenCount")
+                completion_tokens = usage.get("completion_tokens") if usage else usage_meta.get("candidatesTokenCount")
+                total_tokens = usage.get("total_tokens") if usage else usage_meta.get("totalTokenCount")
+
                 prune_meta = data.get("prune_metadata") or {}
                 res = PruneResult(
                     content=content,
                     provider_mode="prune",
-                    model=str(data.get("model") or model),
+                    model=str(data.get("model") or data.get("modelVersion") or model),
                     latency_ms=int((time.perf_counter() - start) * 1000),
-                    prompt_tokens=usage.get("prompt_tokens"),
-                    completion_tokens=usage.get("completion_tokens"),
-                    total_tokens=usage.get("total_tokens"),
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
                     cache_hit=prune_meta.get("cache_hit"),
                     tokens_saved=prune_meta.get("tokens_saved"),
-                    request_id=str(data.get("id") or req_id),
+                    request_id=str(data.get("id") or data.get("responseId") or req_id),
                 )
                 if record_telemetry:
                     _record_telemetry(workspace_id, feature_id, res)
