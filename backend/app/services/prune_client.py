@@ -9,13 +9,6 @@ from app.config import get_settings
 from app.core.rate_limit import prune_rate_limiter
 from app.db.pool import get_conn
 
-APPROVED_PRUNE_MODELS = {
-    "gemini/gemini-3.5-flash-lite",
-    "gemini-3.5-flash-lite",
-    "gemini/gemini-2.5-flash-lite",
-    "gemini-2.5-flash-lite",
-}
-
 
 @dataclass
 class PruneResult:
@@ -71,7 +64,7 @@ def _record_telemetry(
 
 
 class PRUNEClient:
-    """PRUNE API adapter aligned with JEEVIKA's verified provider contract."""
+    """PRUNE API chat completion adapter with telemetry and local fallback."""
 
     def __init__(self) -> None:
         self.settings = get_settings()

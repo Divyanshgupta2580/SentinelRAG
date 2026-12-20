@@ -10,6 +10,12 @@ from app.services.prune_client import PRUNEClient
 
 ID_RE = re.compile(r"\b(?:CVE-\d{4}-\d{4,7}|CWE-\d+|(?:GV|ID|PR|DE|RS|RC)\.[A-Z]{2}-\d{2})\b", re.I)
 CITE_RE = re.compile(r"\[C(\d+)\]")
+STOPWORDS = {
+    "what", "which", "who", "when", "where", "how", "is", "are", "was", "were",
+    "the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "with", "by",
+    "does", "do", "did", "our", "this", "that", "from", "between", "under", "still",
+    "cite", "document", "mentioning", "policy", "standard", "question", "summary",
+}
 
 
 @dataclass
@@ -77,6 +83,28 @@ def _detect_conflicts(evidences: list[RetrievedEvidence]) -> list[str]:
     return conflicts
 
 
+def _prepare_fts_query(query: str) -> tuple[list[str], str, list[str]]:
+    tokens = [t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1]
+    or_tsquery = " | ".join(part for part in (re.sub(r"[^a-z0-9]", "", t) for t in tokens[:12]) if part)
+    exact_ids = ID_RE.findall(query)
+    return tokens, or_tsquery, exact_ids
+
+
+def _score_bm25_rows(rows: list[dict], tokens: list[str], exact_ids: list[str], limit: int) -> list[dict]:
+    if not rows or not tokens:
+        return rows[:limit]
+    from rank_bm25 import BM25Okapi
+
+    corpus = [TOKEN_RE.findall(str(r["content"]).lower()) for r in rows]
+    bm25 = BM25Okapi(corpus)
+    scores = bm25.get_scores(tokens)
+    boost_id = exact_ids[0].lower() if exact_ids else None
+    for row, b_score in zip(rows, scores):
+        row["bm25_score"] = float(b_score) + (2.0 if boost_id and boost_id in str(row["content"]).lower() else 0.0)
+    rows.sort(key=lambda r: r["bm25_score"], reverse=True)
+    return rows[:limit]
+
+
 def _hybrid_search(
     workspace_id: str,
     query: str,
@@ -86,8 +114,6 @@ def _hybrid_search(
     doc_type: str | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Fetch dense and FTS candidates in a single SQL round-trip, then score BM25Okapi locally."""
-    from rank_bm25 import BM25Okapi
-
     filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
     base_params: list = [workspace_id, workspace_id, workspace_id]
     if doc_type:
@@ -95,9 +121,7 @@ def _hybrid_search(
         base_params.append(doc_type)
     where_sql = " AND ".join(filters)
 
-    tokens = [t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1]
-    or_tsquery = " | ".join(part for part in (re.sub(r"[^a-z0-9]", "", t) for t in tokens[:12]) if part)
-    exact_ids = ID_RE.findall(query)
+    tokens, or_tsquery, exact_ids = _prepare_fts_query(query)
 
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -175,15 +199,7 @@ def _hybrid_search(
             r["fts_score"] = score
             bm25_rows.append(r)
 
-    if bm25_rows and tokens:
-        corpus = [TOKEN_RE.findall(str(r["content"]).lower()) for r in bm25_rows]
-        bm25 = BM25Okapi(corpus)
-        scores = bm25.get_scores(tokens)
-        for row, b_score in zip(bm25_rows, scores):
-            row["bm25_score"] = float(b_score) + (2.0 if exact_ids and exact_ids[0].lower() in str(row["content"]).lower() else 0.0)
-        bm25_rows.sort(key=lambda r: r["bm25_score"], reverse=True)
-        bm25_rows = bm25_rows[:bm25_limit]
-
+    bm25_rows = _score_bm25_rows(bm25_rows, tokens, exact_ids, bm25_limit)
     return dense_rows, bm25_rows
 
 
@@ -216,30 +232,17 @@ def _dense_search(workspace_id: str, query_vec: list[float], limit: int = 20, do
             return list(cur.fetchall())
 
 
-STOPWORDS = {
-    "what", "which", "who", "when", "where", "how", "is", "are", "was", "were",
-    "the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "with", "by",
-    "does", "do", "did", "our", "this", "that", "from", "between", "under", "still",
-    "cite", "document", "mentioning", "policy", "standard", "question", "summary",
-}
-
-
 def _bm25_search(workspace_id: str, query: str, limit: int = 20, doc_type: str | None = None) -> list[dict]:
-    from rank_bm25 import BM25Okapi
-
     filters = ["c.workspace_id = %s", "p.workspace_id = %s", "d.workspace_id = %s"]
     params: list = [workspace_id, workspace_id, workspace_id]
     if doc_type:
         filters.append("d.doc_type = %s")
         params.append(doc_type)
 
-    tokens = [t for t in TOKEN_RE.findall(query.lower()) if t not in STOPWORDS and len(t) > 1]
-    or_tsquery = " | ".join(re.sub(r"[^a-z0-9]", "", t) for t in tokens[:12])
-    or_tsquery = " | ".join(part for part in or_tsquery.split(" | ") if part)
+    tokens, or_tsquery, exact_ids = _prepare_fts_query(query)
     if not or_tsquery:
         return []
 
-    exact_ids = ID_RE.findall(query)
     where_sql = " AND ".join(filters)
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -283,15 +286,7 @@ def _bm25_search(workspace_id: str, query: str, limit: int = 20, doc_type: str |
                 )
             rows = list(cur.fetchall())
 
-    if not rows:
-        return []
-    corpus = [TOKEN_RE.findall(str(r["content"]).lower()) for r in rows]
-    bm25 = BM25Okapi(corpus)
-    scores = bm25.get_scores(tokens)
-    for row, b_score in zip(rows, scores):
-        row["bm25_score"] = float(b_score) + (2.0 if exact_ids and exact_ids[0].lower() in str(row["content"]).lower() else 0.0)
-    rows.sort(key=lambda r: r["bm25_score"], reverse=True)
-    return rows[:limit]
+    return _score_bm25_rows(rows, tokens, exact_ids, limit)
 
 
 def _reciprocal_rank_fusion(dense_rows: list[dict], bm25_rows: list[dict], k: int = 60) -> list[dict]:

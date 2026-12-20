@@ -130,11 +130,10 @@ export function Badge({
   tone = "slate",
 }: {
   children: React.ReactNode;
-  tone?: "slate" | "teal" | "orange" | "amber" | "red" | "emerald" | "info";
+  tone?: "slate" | "orange" | "amber" | "red" | "emerald" | "info";
 }) {
   const styles: Record<string, string> = {
     slate: "bg-ember-elevated text-ember-textSec border-ember-border",
-    teal: "bg-ember-muted/80 text-ember-accent border-ember-primary/40",
     orange: "bg-ember-muted/80 text-ember-accent border-ember-primary/40",
     amber: "bg-amber-950/60 text-ember-warning border-amber-500/35",
     red: "bg-red-950/60 text-ember-danger border-red-500/35",
